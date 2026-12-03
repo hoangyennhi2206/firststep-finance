@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: firststep-finance-california
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: HOST
+        value: 0.0.0.0

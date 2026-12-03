@@ -1,0 +1,19 @@
+FirstStep Finance — Render deployment
+
+Upload the CONTENTS of this folder to a private GitHub repository.
+Dockerfile, render.yaml, and server.mjs belong at the repository root.
+
+In Render: New > Web Service > select that repository.
+Runtime: Docker. Branch: main. Root directory: blank.
+Dockerfile path: ./Dockerfile. Health check: /.
+Instance: Free initially (no paid hosting purchase authorized).
+HOST: 0.0.0.0 (already set in the Dockerfile).
+No secrets or API keys are required.
+
+Render supplies an HTTPS .onrender.com address after deployment.
+Visitors can open it while your computer is off. Keep the service/account active.
+Free instances sleep after 15 idle minutes and wake on a visit; first load can take about a minute. Rate checks resume when the service wakes.
+Use an always-on paid instance if uninterrupted background daily checks are required.
+
+Do not upload private browser drafts, .env files, logs, or local preview tools.
+The contact address is still the clearly labeled demo email.

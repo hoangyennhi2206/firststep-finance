@@ -1,0 +1,87 @@
+# FirstStep Finance — California car loans
+
+Version 6.1 is an educational planning website for California residents and California-registered vehicles: new cars, used cars, and refinancing. It is not a lender, broker, approval service, or verified personalized pricing engine. The service-area question is a self-reported scope check; it does not verify residence or confer regulatory authorization.
+
+## Open on your computer
+
+1. Install Node.js 20 or newer from https://nodejs.org.
+2. Unzip this folder. Open a terminal inside the folder containing server.mjs.
+3. Type: node server.mjs
+4. Leave the terminal open and visit http://127.0.0.1:4173 in Edge, Chrome, Firefox, or Safari.
+
+Node.js runs server.mjs, the small program that serves these files and checks official rate sources. No package installation is required. Press Ctrl+C to stop it. A localhost address only works on your own computer.
+
+## What changed in California version 6
+
+- A California scope question and explicit direct-lender/dealer financing route.
+- Default MSRP / used asking-price purchase-cost builder with an address-based CDTFA tax lookup, taxable documentation fees, itemized dealer charges, estimated DMV components, and a receipt explaining the total.
+- Golden 1 California direct-lender minima checked daily as additional context. Navy Federal exact term bands remain a separate direct-lender what-if requiring confirmed membership eligibility.
+- A quote-check notebook that freezes a planning result and measures it against recent, manually entered written offers. It starts empty and makes no independent accuracy claim.
+- The existing budget, higher-rate, extra-payment, searchable vehicle directory, comparison CSV, and beginner learning features remain available.
+
+## California purchase costs
+
+The default purchase flow starts with a new car’s MSRP or a used car’s current asking price, adds any dealer discount and after-tax manufacturer rebate, then shows a California purchase estimate. One Calculate action applies that estimate to the loan; a second Apply action is not needed. A verified buyer’s-order total can be entered instead. The builder supports ordinary California dealer purchases of passenger vehicles. Private-party purchases use an independently obtained all-in total. Pickups, commercial, and other special vehicles require a DMV-calculator/quoted total rather than guessed weight fees.
+
+The tax lookup requires a street address, city, ZIP, consent, and confirmation of the matching jurisdiction. Only a high-confidence California match is accepted. Multiple returned jurisdictions require selection. The app does not use a ZIP average. A manual rate checked against CDTFA is available when lookup fails and is labeled self-entered. Rates are checked for the current day, not guaranteed for a future sale date.
+
+Taxable base = negotiated vehicle price minus dealer discount, plus taxable documentation and itemized dealer charges. Sales/use tax is calculated on that base and rounded to cents. Manufacturer rebates reduce the total after tax. Down payment and trade equity do not reduce California's taxable selling price. Genuine DMV/license fees passed through to the DMV are generally not taxable; dealer markups or other taxable charges belong in taxable dealer rows.
+
+The standard new-passenger-vehicle model includes $76 registration, $34 CHP, 0.65% vehicle-license fee, and the applicable transportation-improvement fee tier ($33/$66/$132/$198/$231). A used vehicle with current registration starts with the $15 transfer fee only; it is explicitly a partial/base estimate. A renewal-due selection adds annual components. Qualifying 2020+ zero-emission renewals add the $121 road-improvement fee; initial new-vehicle registration does not. County, smog, plate, arrears, exemptions, and other applicable charges need confirmation. A blank other-DMV amount means unknown, not confirmed zero. An entered official DMV total replaces all modeled DMV lines. New tires are $1.75 each, non-taxable, including a new spare when applicable; verify the tire count.
+
+The documentation-charge guide is $85 for a DMV business partner / $70 otherwise. The dealer's actual itemized buyer's order governs. The app warns about amounts above those references. Dealer add-ons and charges can be entered and marked taxable; users must verify any claimed non-taxable treatment. Financing origination fees are entered with each loan offer and must not duplicate charges already in the purchase total.
+
+Official references, reviewed December 2, 2026:
+- https://gis.cdtfa.ca.gov/
+- https://services.gis.boe.ca.gov/
+- https://cdtfa.ca.gov/industry/motor-vehicle-dealers/industry-topics.htm
+- https://www.dmv.ca.gov/portal/vehicle-registration/registration-fees/
+- https://www.dmv.ca.gov/portal/vehicle-registration/registration-fees/vehicle-registration-fee-calculator/
+
+## Rates and application channels
+
+Navy Federal: https://www.navyfederal.org/loans-cards/auto-loans/auto-rates.html
+Golden 1: https://www.golden1.com/manage-accounts/all-rates
+
+Current advertised minima are not personalized approvals or a dealer's private buy rate. Navy Federal's mapped term bands apply only to the direct-lender benchmark and require the visitor to confirm membership eligibility; vehicle classification rules still apply. Golden 1 membership is available to Californians, with account and loan approval requirements. Its public new/used minima are contextual: exact term bands and a product effective date are not mapped, so they do not drive payments. Golden 1 purchase minima are not used as a refinance-specific schedule.
+
+Dealer financing has no verified connected rate feed. Enter actual written dealer pricing or use separately labeled historical national context. The app never substitutes a retail credit-union minimum for dealer pricing. Experian Q2 2026 credit-tier averages remain historical national context, with their original period, not California/channel-calibrated predictions. Income, debt, collateral, mileage, term, and credit can affect an actual offer, but these public sources do not support invented personalized rate adjustments.
+
+The server checks both sources on startup, at 15-minute intervals, and when their endpoints are requested. Each successful current-day check is reused (Eastern day for Navy Federal; Pacific day for Golden 1). Browser checks run hourly and when the tab becomes active. A check may confirm unchanged numbers. Failures retain prior successful data and timestamps, retry after an hour, and label saved/unavailable data. Snapshots older than seven days are not usable as current references. Effective dates and check timestamps remain separate. The independently configured desktop automation also checks both sources; that desktop automation is not installed by this download.
+
+Manual commands:
+    node scripts/update-rates.mjs
+    node scripts/update-ca-lender.mjs
+
+Endpoints: GET /api/auto-rates, GET /api/ca-lender-reference, POST /api/ca-tax-address.
+
+## Quote checks and calculations
+
+Create a planning comparison, freeze its inputs, then copy an actual written offer. The notebook asks for date, California scope, channel, product, amount financed, term, written payment, note rate, disclosed APR if available, fees, and confirmation of the same vehicle. Only recent offers (within 30 days), matching amount/term/channel/product/vehicle, with a standard amortizing payment consistent within $1, enter matched summaries. Amounts must match to the cent. Other offers remain visible with exclusion reasons. Duplicate offers are not counted twice within the same reference method. Groups also separate reference method, term, and selected credit tier. The freeze time is recorded; offers are self-entered, not independently authenticated or necessarily collected after the estimate.
+
+Summaries show descriptive payment gaps and, only where an APR is disclosed, APR gaps in percentage points. Note rate is never substituted for missing APR. Purchase-total differences appear only if both totals are present. Fees remain itemized; a payment gap is not a complete all-in financing-cost accuracy score. There are no shipped observations, verified accuracy percentages, underwriting calibration, or population-wide accuracy claims. Notes exist only in this tab and can be exported as CSV.
+
+Fixed-rate payments use P*r/(1-(1+r)^(-n)), where P is principal, r is annual rate/1200, and n is months; at 0%, payment is P/n. Calculations assume equal monthly periods and full amortization. Actual daily-interest schedules, rounding, prepayment terms, and lender disclosures can differ. Written-offer payments use the note rate and explicit fees. APR is shown separately to avoid double counting fees. Check the Truth in Lending disclosure before signing.
+
+The budget shows the total monthly car amount and money left after all entered costs. Running costs may be one monthly total or a breakdown: insurance, fuel/charging, maintenance/repairs, annual registration-renewal reserve divided by 12, parking/tolls, and other car costs. Missing amounts are not assumed zero. The itemized monthly values are rounded to cents before summing. A checkbox can include the selected extra principal payment; it is excluded by default and labeled either way. The budget uses take-home pay; optional before-tax income remains descriptive context. Upfront down payments/fees, depreciation, resale values, and unentered costs are excluded. Financed fees already affect the loan payment and are not added twice. Extra-payment amounts from $0 to $10,000 (including cents) show the new monthly payment, capped final payment, payoff months, total loan payments, and interest savings, assuming principal application without penalties. The higher-rate tool supports 1–5 percentage points plus the retained 0.5-point choice, holding principal, fees, and term fixed. These what-ifs do not alter saved loan comparisons or predict rates on an existing fixed-rate contract.
+
+## Vehicle choices
+
+The bundled U.S. EPA directory contains 146 makes and 1,579 model families from 50,647 vehicle records, covering 1984–2027, checked November 20, 2026. Select a year to narrow searchable/scrollable makes and models. It does not guarantee every rare import, trim, heavy-duty model, or new release. Missing vehicles support custom entry. Year, mileage, and all-in price have dropdowns; exact mileage and exact price retain precise values and cents. Used/refinance mileage is required. Directory selection does not retrieve vehicle valuation or personalized pricing.
+
+Source: https://www.fueleconomy.gov/feg/download.shtml
+Optional refresh: node scripts/update-vehicles.mjs
+
+## Privacy
+
+Loan, vehicle, budget, and quote inputs stay in page memory. They are not sent to lenders, stored in cookies/local storage, or collected by an analytics service. Reloading closes these drafts. A consented tax lookup sends only address/city/ZIP through this server to CDTFA. The server does not log or persist those addresses; responses use no-store. Hosts/network providers may have their own traffic logs. Rate requests contain no visitor financial inputs. CSV exports exclude the street address and household income/budget; they include the loan/vehicle/quote details needed to understand a comparison. Formula-like CSV text is escaped. Avoid entering personal identifiers in offer labels. Demo contact: hello@firststepfinance.example; replace with a working business address before a permanent launch.
+
+## Make a public website
+
+A temporary Cloudflare Quick Tunnel can forward this running Node server to an HTTPS trycloudflare.com address without a hosting account. It is a development preview, not permanent hosting: the computer, Node server, internet connection, and tunnel must all stay running. Stopping or restarting the tunnel invalidates/changes that address. Others can open a live public HTTPS link in Edge, Chrome, Firefox, or Safari without installing Node. Cloudflare documentation: https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/
+
+For a permanent address, create a Node/container hosting account, upload this project to your own repository, and deploy the included Dockerfile. render.yaml is an optional Render blueprint; review current hosting terms/pricing in your account. The host must run the Node process with outbound HTTPS allowed for official sources; a static-only upload cannot perform tax lookups or daily rate refreshes. HOST=0.0.0.0 and the host's PORT value are supported. Keep public/ writable for validated snapshot caching. No API keys are needed. Container ephemeral cache resets are handled by startup refresh; use persistent storage if durable cached references are required. Configure HTTPS through the host and use your real contact details.
+
+## Development and verification
+
+Run node scripts/build.mjs after editing scripts/buyer.html, public/california-view.mjs, or public/planning-view.mjs. It generates public/index.html. Run node --test test/*.test.mjs (or npm test if npm is installed) for the numerical, rate-feed, quote-check, source-validation, vehicle, and California cost tests. All 120 tests passed for this release. The UI is standard HTML/CSS/JavaScript with no browser framework or external dependencies. Browser QA covers desktop and small-screen form/results behavior. See README-AUTO.md for the active source map.

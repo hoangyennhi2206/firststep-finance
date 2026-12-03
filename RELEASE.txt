@@ -1,0 +1,6 @@
+FirstStep Finance California v6.1
+Release checked December 2, 2026.
+120 automated tests passed. Desktop and 390/320-pixel layouts checked.
+Official address lookup and lender feeds checked through the public preview.
+No actual lender/dealer quote evidence is bundled. No verified accuracy level claimed.
+See README.md for setup and limitations.
