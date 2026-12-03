@@ -15,7 +15,7 @@ export async function updateDailyRates({directory=fileURLToPath(new URL('../publ
       if(new Date(next.checkedAt)>now||(name==='navy'?currentRateStatus(next,now).state!=='fresh':pacific(new Date(next.checkedAt))!==pacific(now)))throw new Error('Snapshot is not verified today.');
       await writeFile(target+'.tmp',JSON.stringify(next,null,2)+'\n');await rename(target+'.tmp',target);
       return [name,{outcome:'updated',verifiedAt:next.checkedAt}];
-    }catch{return [name,{outcome:'failed',verifiedAt:previous?.checkedAt??null,message:'Official-source check failed; the previous verified snapshot was retained.'}];}
+    }catch(error){const reason=error?.name==='TimeoutError'?'request-timeout':/HTTP \d{3}/.exec(error?.message||'')?.[0]||'download-or-validation-failed';return [name,{outcome:'failed',verifiedAt:previous?.checkedAt??null,reason,message:'Official-source check failed; the previous verified snapshot was retained.'}];}
   })));
   const report={schemaVersion:1,attemptedAt:now.toISOString(),feeds};
   const target=path.join(directory,'apr-update-status.json');await writeFile(target+'.tmp',JSON.stringify(report,null,2)+'\n');await rename(target+'.tmp',target);
