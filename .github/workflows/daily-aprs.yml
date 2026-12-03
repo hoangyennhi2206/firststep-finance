@@ -1,0 +1,55 @@
+name: Daily verified APR references
+
+on:
+  schedule:
+    - cron: '17 8 * * *'
+      timezone: America/Los_Angeles
+    - cron: '47 9 * * *'
+      timezone: America/Los_Angeles
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-verified-aprs
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify calculation and source tests
+        run: node --test test/*.test.mjs
+      - name: Download and validate each official lender reference
+        id: refresh
+        continue-on-error: true
+        run: node scripts/update-daily-rates.mjs
+      - name: Save only rate snapshots and check status
+        if: ${{ !cancelled() && steps.refresh.outcome != 'skipped' }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/current-auto-rates.json public/ca-lender-reference.json public/apr-update-status.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'chore: refresh verified APR references'
+            git push origin HEAD:main
+          fi
+      - name: Check current-day references on the public website
+        if: ${{ !cancelled() && steps.refresh.outcome != 'skipped' }}
+        run: node scripts/check-live-aprs.mjs
+      - name: Report a failed official source
+        if: ${{ !cancelled() && steps.refresh.outcome == 'failure' }}
+        run: |
+          cat public/apr-update-status.json
+          exit 1
