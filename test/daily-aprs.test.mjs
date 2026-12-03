@@ -61,3 +61,9 @@ test('a daily job refuses stale or malformed download results instead of overwri
   const r=await updateDailyRates({directory:dir,now,fetchNavy:async()=>navy(yesterday),fetchGolden:async()=>({...golden(),minimumApr:{new:999,used:5}})});
   assert.ok(Object.values(r.feeds).every(f=>f.outcome==='failed'));assert.equal(await readFile(path.join(dir,'current-auto-rates.json'),'utf8'),before);
 });
+
+test('transient source failures retry independently, bounded at three attempts',async t=>{
+  const dir=await directory(t);await seed(dir);let navyCalls=0,goldenCalls=0;
+  const r=await updateDailyRates({directory:dir,now,fetchNavy:async()=>{navyCalls++;if(navyCalls<3)throw new Error('Temporary network failure.');return navy();},fetchGolden:async()=>{goldenCalls++;throw new Error('Unavailable.');}});
+  assert.equal(navyCalls,3);assert.equal(goldenCalls,3);assert.equal(r.feeds.navy.outcome,'updated');assert.equal(r.feeds.golden.outcome,'failed');assert.equal(r.feeds.golden.verifiedAt,yesterday);
+});
