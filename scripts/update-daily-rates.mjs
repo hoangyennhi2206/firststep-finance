@@ -11,7 +11,12 @@ export async function updateDailyRates({directory=fileURLToPath(new URL('../publ
     const target=path.join(directory,file);let previous=null;
     try{previous=validate(JSON.parse(await readFile(target,'utf8')));}catch{}
     try{
-      const next=validate(await fetcher({now}));
+      let downloaded,lastFailure;
+      for(let attempt=0;attempt<3;attempt++){
+        try{downloaded=await fetcher({now});lastFailure=null;break;}catch(error){lastFailure=error;}
+      }
+      if(lastFailure)throw lastFailure;
+      const next=validate(downloaded);
       if(new Date(next.checkedAt)>now||(name==='navy'?currentRateStatus(next,now).state!=='fresh':pacific(new Date(next.checkedAt))!==pacific(now)))throw new Error('Snapshot is not verified today.');
       await writeFile(target+'.tmp',JSON.stringify(next,null,2)+'\n');await rename(target+'.tmp',target);
       return [name,{outcome:'updated',verifiedAt:next.checkedAt}];
