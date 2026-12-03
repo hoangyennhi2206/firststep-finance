@@ -1,6 +1,6 @@
 # FirstStep Finance — California car loans
 
-Version 6.1 is an educational planning website for California residents and California-registered vehicles: new cars, used cars, and refinancing. It is not a lender, broker, approval service, or verified personalized pricing engine. The service-area question is a self-reported scope check; it does not verify residence or confer regulatory authorization.
+Version 6.1.1 is an educational planning website for California residents and California-registered vehicles: new cars, used cars, and refinancing. It is not a lender, broker, approval service, or verified personalized pricing engine. The service-area question is a self-reported scope check; it does not verify residence or confer regulatory authorization.
 
 ## Open on your computer
 
@@ -47,7 +47,7 @@ Current advertised minima are not personalized approvals or a dealer's private b
 
 Dealer financing has no verified connected rate feed. Enter actual written dealer pricing or use separately labeled historical national context. The app never substitutes a retail credit-union minimum for dealer pricing. Experian Q2 2026 credit-tier averages remain historical national context, with their original period, not California/channel-calibrated predictions. Income, debt, collateral, mileage, term, and credit can affect an actual offer, but these public sources do not support invented personalized rate adjustments.
 
-The server checks both sources on startup, at 15-minute intervals, and when their endpoints are requested. Each successful current-day check is reused (Eastern day for Navy Federal; Pacific day for Golden 1). Browser checks run hourly and when the tab becomes active. A check may confirm unchanged numbers. Failures retain prior successful data and timestamps, retry after an hour, and label saved/unavailable data. Snapshots older than seven days are not usable as current references. Effective dates and check timestamps remain separate. The independently configured desktop automation also checks both sources; that desktop automation is not installed by this download.
+The server checks both sources on startup, at 15-minute intervals, and when their endpoints are requested. Each successful current-day check is reused (Eastern day for Navy Federal; Pacific day for Golden 1). Browser checks run hourly and when the tab becomes active. A check may confirm unchanged numbers. Failures retain prior successful data and timestamps, retry after an hour, and label saved/unavailable data. Snapshots older than seven days are not usable as current references. Effective dates and check timestamps remain separate. The GitHub workflow in .github/workflows/daily-aprs.yml checks both official sources daily at 8:17 a.m. Pacific and again at 9:47 a.m. Pacific. It runs in the cloud when your computer is off. Each source is validated independently; a failed check preserves its previous snapshot and verified timestamp. The job commits only the two rate snapshots and apr-update-status.json using a temporary contents-write token. GitHub schedules may be delayed. The server can use the repository copy only when its verified timestamp is current-day and the official source cannot be fetched. Historical credit-tier data is never restamped. The desktop automation is an additional public-site monitor, not the cloud updater, and is not installed by this download.
 
 Manual commands:
     node scripts/update-rates.mjs
@@ -84,4 +84,5 @@ For a permanent address, create a Node/container hosting account, upload this pr
 
 ## Development and verification
 
-Run node scripts/build.mjs after editing scripts/buyer.html, public/california-view.mjs, or public/planning-view.mjs. It generates public/index.html. Run node --test test/*.test.mjs (or npm test if npm is installed) for the numerical, rate-feed, quote-check, source-validation, vehicle, and California cost tests. All 120 tests passed for this release. The UI is standard HTML/CSS/JavaScript with no browser framework or external dependencies. Browser QA covers desktop and small-screen form/results behavior. See README-AUTO.md for the active source map.
+Run node scripts/build.mjs after editing scripts/buyer.html, public/california-view.mjs, or public/planning-view.mjs. It generates public/index.html. Run node --test test/*.test.mjs (or npm test if npm is installed) for the numerical, rate-feed, quote-check, source-validation, vehicle, and California cost tests. All 128 tests passed for this release. The UI is standard HTML/CSS/JavaScript with no browser framework or external dependencies. Browser QA covers desktop and small-screen form/results behavior. See README-AUTO.md for the active source map.
+
