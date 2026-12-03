@@ -1,16 +1,14 @@
 {
   "schemaVersion": 1,
-  "attemptedAt": "2026-12-03T19:33:59.479Z",
+  "attemptedAt": "2026-12-03T19:36:45.878Z",
   "feeds": {
     "navy": {
-      "outcome": "failed",
-      "verifiedAt": "2026-12-03T19:16:00.983Z",
-      "reason": "download-or-validation-failed",
-      "message": "Official-source check failed; the previous verified snapshot was retained."
+      "outcome": "updated",
+      "verifiedAt": "2026-12-03T19:36:45.878Z"
     },
     "golden": {
       "outcome": "updated",
-      "verifiedAt": "2026-12-03T19:33:59.479Z"
+      "verifiedAt": "2026-12-03T19:36:45.878Z"
     }
   }
 }
