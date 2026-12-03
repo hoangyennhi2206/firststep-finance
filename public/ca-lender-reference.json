@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "provider": "golden1",
+  "name": "Golden 1 Credit Union",
+  "channel": "direct",
+  "eligibleState": "CA",
+  "checkedAt": "2026-12-02T20:50:05.198Z",
+  "asOf": null,
+  "source": "https://www.golden1.com/manage-accounts/all-rates",
+  "minimumApr": {
+    "new": 5.24,
+    "used": 5.49
+  },
+  "termSpecific": false,
+  "eligibilityUrl": "https://www.golden1.com/loans/auto-loans/new-and-used"
+}

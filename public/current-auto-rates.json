@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "provider": "navy-federal",
+  "checkedAt": "2026-12-02T19:32:21.362Z",
+  "vehicleRules": {
+    "purchase": {
+      "newMinYear": 2025,
+      "newMileageExclusive": 7500,
+      "lateModelMileageMax": 30000,
+      "usedMaxYear": 2024,
+      "classicAgeYears": 20
+    },
+    "refinance": {
+      "newMinYear": 2025,
+      "newMileageExclusive": 7500,
+      "lateModelMileageMax": 30000,
+      "usedMaxYear": 2024,
+      "classicAgeYears": 20
+    }
+  },
+  "products": {
+    "new": {
+      "asOf": "2026-12-02",
+      "rates": [
+        {
+          "minMonths": 12,
+          "maxMonths": 36,
+          "apr": 4.19
+        },
+        {
+          "minMonths": 37,
+          "maxMonths": 60,
+          "apr": 5.19
+        },
+        {
+          "minMonths": 61,
+          "maxMonths": 72,
+          "apr": 5.49
+        },
+        {
+          "minMonths": 73,
+          "maxMonths": 84,
+          "apr": 6.89
+        }
+      ]
+    },
+    "used": {
+      "asOf": "2026-12-02",
+      "rates": [
+        {
+          "minMonths": 12,
+          "maxMonths": 36,
+          "apr": 5.09
+        },
+        {
+          "minMonths": 37,
+          "maxMonths": 60,
+          "apr": 6.19
+        },
+        {
+          "minMonths": 61,
+          "maxMonths": 72,
+          "apr": 6.29
+        },
+        {
+          "minMonths": 73,
+          "maxMonths": 84,
+          "apr": 7.88
+        }
+      ]
+    },
+    "refinanceNew": {
+      "asOf": "2026-12-02",
+      "rates": [
+        {
+          "minMonths": 12,
+          "maxMonths": 36,
+          "apr": 4.19
+        },
+        {
+          "minMonths": 37,
+          "maxMonths": 60,
+          "apr": 5.19
+        },
+        {
+          "minMonths": 61,
+          "maxMonths": 72,
+          "apr": 5.49
+        },
+        {
+          "minMonths": 73,
+          "maxMonths": 84,
+          "apr": 6.89
+        }
+      ]
+    },
+    "refinanceUsed": {
+      "asOf": "2026-12-02",
+      "rates": [
+        {
+          "minMonths": 12,
+          "maxMonths": 36,
+          "apr": 5.09
+        },
+        {
+          "minMonths": 37,
+          "maxMonths": 60,
+          "apr": 6.19
+        },
+        {
+          "minMonths": 61,
+          "maxMonths": 72,
+          "apr": 6.29
+        },
+        {
+          "minMonths": 73,
+          "maxMonths": 84,
+          "apr": 7.88
+        }
+      ]
+    }
+  }
+}
