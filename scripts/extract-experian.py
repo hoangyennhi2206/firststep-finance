@@ -75,8 +75,8 @@ def extract(filename):
     for mode in [6, 11]:
         text, words = ocr(largest_image(reader.pages[score_page]), mode)
         for label, low, high in ranges:
-            anchors = [row for row in words if row['text'] == low]
-            require(len(anchors) == 1, 'Score lower bound missing')
+            anchors = [row for row in words if re.fullmatch(low + r'(?:[-–—]' + high + r')?', row['text'])]
+            require(len(anchors) == 1, 'Score lower bound missing: ' + low)
             anchor = anchors[0]
             row_text = ' '.join(row['text'] for row in sorted(words, key=lambda row: int(row['left'])) if abs(int(row['top']) - int(anchor['top'])) < max(12, int(anchor['height'])))
             require(re.search(r'\b' + label + r'\s+' + low + r'\s*[-–—]+\s*' + high + r'\b', row_text, re.I), 'Score-group ranges changed')
