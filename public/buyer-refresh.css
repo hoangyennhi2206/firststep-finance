@@ -62,6 +62,9 @@
 .optional-tools .tool-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
 .help-actions{display:flex;gap:12px;flex-wrap:wrap}
 .contact-card .help-unavailable{display:block;font-size:14px;margin-top:14px;color:#526079}
+.contact-email-box{border-bottom:1px solid #dce4ef;padding-bottom:18px;margin-bottom:18px}
+.contact-email-address{font-size:16px;color:#14213d;margin:14px 0 5px;overflow-wrap:anywhere;user-select:all}
+.contact-email-box .helper{font-size:14px;color:#526079}
 #print-report{display:none}
 @media(max-width:760px){.results-heading{display:block}.results-actions{justify-content:flex-start;margin-top:16px}.budget-invitation-copy{display:block}.budget-invitation #tool-budget{margin-top:16px;width:100%;justify-content:center}.snapshot-card{padding:17px}.snapshot-card>strong{font-size:29px}}
 @media(max-width:620px){.purchase-start{padding:16px;margin:18px 0}.rate-card{padding:19px}.rate-selection{font-size:16px}.results-actions .button{margin:0!important}.comparison-snapshot{gap:10px}.snapshot-card{padding:14px 12px}.snapshot-card>span{font-size:14px}.snapshot-card>strong{font-size:26px}.snapshot-card>strong small{display:block;font-size:12px}.snapshot-card>p{font-size:13px}.budget-overview{grid-template-columns:1fr}.budget-invitation{padding:16px}.optional-tools .tool-buttons{grid-template-columns:1fr}.workspace .step-panel{padding-inline:18px}.workspace .comparison-table th small,.workspace .comparison-table td small{font-size:12px}.workspace .source-chip{font-size:14px}.workspace .comparison-table tbody th{font-size:13px}.hero-caption span{font-size:11px}}

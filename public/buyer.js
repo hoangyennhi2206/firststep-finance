@@ -9,6 +9,7 @@ import {buildCaliforniaComparison as buildBuyerComparison} from './california-mo
 import {setupCalifornia} from './california-experience.mjs';
 import {carRunningCosts,monthlyCarBudget} from './monthly-car-budget.mjs';
 import {createComparisonReport} from './comparison-report.mjs';
+import {setupContact} from './contact.mjs';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
@@ -309,4 +310,5 @@ async function loadRates(){
   catch{feed={...feed,lastError:'Current rate service unavailable.'};}
   finally{loading=false;$('#hero-rate-status').textContent=feed?.snapshot?'Lender reference checked '+stamp(feed.snapshot.checkedAt):'Daily lender reference temporarily unavailable.';if(step===2&&validateProfile(false))renderRateCards();}
 }
+setupContact();
 $('#year').textContent=new Date().getFullYear();configureCategory();activateStep(1,false);loadRates();setInterval(loadRates,3600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadRates();});
