@@ -1,5 +1,6 @@
 import {calculateLoan} from './calculator.mjs';
 import {buildBuyerComparison} from './buyer-model.mjs';
+import {estimateGovernmentExtras} from './california-government-fees.mjs';
 
 export const CA_RULES=Object.freeze({checkedOn:'2026-12-02',registration:76,chp:34,transfer:15,vlf:0.0065,rif:121,tire:1.75,
   dmvUrl:'https://www.dmv.ca.gov/portal/vehicle-registration/registration-fees/',
@@ -13,7 +14,7 @@ const cents=(value,label)=>Math.round(valid(value,label)*100);
 export function requireCalifornia(state){if(state!=='CA')throw new RangeError('FirstStep Finance is currently for California residents registering and primarily using their vehicle in California.');}
 export function caTif(value){valid(value,'vehicle value');return value<5000?33:value<25000?66:value<35000?132:value<60000?198:231;}
 
-export function estimateCaDmv(p){
+export function estimateCaDmv(p,now=new Date()){
   const value=valid(p.vehiclePrice,'vehicle price',1),warnings=[];
   if(p.override!=null&&p.override!=='')return {total:caMoney(valid(p.override,'DMV total')),lines:[{label:'Your DMV calculator / itemized quote total',amount:caMoney(Number(p.override))}],warnings,method:'entered-total'};
   if(p.vehicleType!=='passenger')throw new RangeError('For pickups, commercial vehicles, or special registrations, enter the DMV calculator total. Weight and special fees are not modeled.');
@@ -21,18 +22,20 @@ export function estimateCaDmv(p){
   if(used&&!['current','due'].includes(p.renewal))throw new RangeError('Check whether registration renewal is due, or enter a DMV calculator total.');
   if(used&&p.renewal==='due'&&p.zeroEmission&&!Number.isInteger(p.modelYear))throw new RangeError('Choose the ZEV model year to check the road improvement fee, or enter an official DMV total.');
   const lines=[];if(used)lines.push({label:'Ownership transfer',amount:CA_RULES.transfer});
-  if(used&&p.renewal==='current')warnings.push('Only the base ownership-transfer fee and your entered fees are modeled. Other transfer assessments can apply even when registration is current; confirm the DMV total.');
+  if(used&&p.renewal==='current')warnings.push('Annual registration fees are not added again. Other transfer assessments can still apply; confirm the DMV total.');
   if(!used||p.renewal==='due'){
     lines.push({label:used?'Registration renewal (assumed due)':'Original registration',amount:CA_RULES.registration},{label:'CHP',amount:CA_RULES.chp},{label:'Vehicle license fee · 0.65% of entered vehicle price',amount:caMoney(value*CA_RULES.vlf)},{label:'Transportation improvement fee',amount:caTif(value)});
     if(used&&p.zeroEmission&&p.modelYear>=2020)lines.push({label:'ZEV road improvement fee · renewal',amount:CA_RULES.rif});
   }
-  if(p.otherFees==null||p.otherFees==='')warnings.push('Local, smog, plate, and other DMV charges are not yet confirmed. This is a partial DMV estimate.');
-  else lines.push({label:'Other DMV / local fees entered by you',amount:caMoney(valid(p.otherFees,'other DMV fees'))});
+  const governmentExtras=p.governmentFees?estimateGovernmentExtras(p,now):null;
+  if(governmentExtras){lines.push(...governmentExtras.lines);warnings.push(...governmentExtras.warnings);}
+  if(p.otherFees==null||p.otherFees==='')warnings.push(governmentExtras?'Additional record-specific government charges are not confirmed. This remains a partial DMV estimate.':'Local, smog, plate, and other DMV charges are not yet confirmed. This is a partial DMV estimate.');
+  else lines.push({label:governmentExtras?'Additional government fees entered by you':'Other DMV / local fees entered by you',amount:caMoney(valid(p.otherFees,'other DMV fees'))});
   warnings.push('Assumes a standard passenger vehicle, no exemptions, arrears, penalties, or special plates. Check the official DMV calculator.');
-  return {total:caMoney(lines.reduce((n,l)=>n+l.amount,0)),lines,warnings,method:'modeled-base-fees'};
+  return {total:caMoney(lines.reduce((n,l)=>n+l.amount,0)),lines,warnings,governmentExtras,method:governmentExtras?'modeled-base-plus-government-estimates':'modeled-base-fees'};
 }
 
-export function estimateCaliforniaPurchase(p){
+export function estimateCaliforniaPurchase(p,now=new Date()){
   requireCalifornia(p.state);
   if(p.seller!=='ca-dealer')throw new RangeError('The itemized estimator covers licensed California dealer purchases. For a private-party or out-of-state purchase, use a written all-in total and the DMV calculator.');
   const sale=cents(p.salePrice,'vehicle selling price'),discount=cents(p.discount??0,'dealer discount'),rebate=cents(p.rebate??0,'manufacturer rebate'),doc=cents(p.docFee,'document processing charge');
@@ -41,7 +44,7 @@ export function estimateCaliforniaPurchase(p){
   if(!p.taxConfirmed)throw new RangeError('Confirm the tax jurisdiction/address, or confirm the rate you checked with CDTFA.');
   const items=(p.items||[]).map(item=>({label:String(item.label||'Itemized dealer charge').slice(0,70),amount:cents(item.amount,'itemized charge'),taxable:item.taxable!==false}));
   const taxable=sale-discount+doc+items.filter(i=>i.taxable).reduce((n,i)=>n+i.amount,0),tax=Math.round(taxable*rate);
-  const dmv=estimateCaDmv({...p,vehiclePrice:(sale-discount)/100});
+  const dmv=estimateCaDmv({...p,vehiclePrice:(sale-discount)/100},now);
   const tires=valid(p.newTires??0,'number of new tires',0,12);if(!Number.isInteger(tires))throw new RangeError('Use a whole number of new tires.');
   const tireFee=Math.round(tires*CA_RULES.tire*100),total=sale-discount+doc+items.reduce((n,i)=>n+i.amount,0)+tax+Math.round(dmv.total*100)+tireFee-rebate;
   if(total<=0)throw new RangeError('Check the rebate and purchase amounts.');

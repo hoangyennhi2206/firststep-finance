@@ -1,4 +1,5 @@
 import {estimateCaliforniaPurchase,requireCalifornia,validateCaPricing,checkCaQuote,summarizeCaQuotes,quoteKey} from './california-model.mjs';
+import {estimateGovernmentExtras} from './california-government-fees.mjs';
 const $=id=>document.getElementById(id),money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -7,6 +8,9 @@ const channelName=c=>c==='dealer'?'Dealer-arranged':'Direct lender';
 export function setupCalifornia({getCategory,getComparison,isDirty,onDirty,onPrice}){
   let taxLookup=null,taxKey='',pendingCost=null,pendingFingerprint=null,appliedCost=null,appliedFingerprint=null,forecast=null,golden=null;
   const records=[];
+  $('ca-fee-year').innerHTML=$('model-year').innerHTML;
+  function governmentInput(){return {fuel:({'no':'gas','yes':'electric','hybrid':'hybrid','diesel':'diesel'})[$('ca-zero-emission').value]||'unknown',county:$('ca-county').value,countyTotal:optional('ca-county-total'),smogArea:$('ca-smog-area').value,plate:$('ca-plate').value,certificate:$('ca-smog-certificate').value,replacementTitle:$('ca-replacement-title').checked};}
+  function governmentPreview(){const result=estimateGovernmentExtras({category:getCategory(),renewal:$('ca-renewal').value,modelYear:optional('model-year'),governmentFees:governmentInput()});const range=result.low===result.high?money(result.total):money(result.low)+'–'+money(result.high);$('ca-government-summary').textContent='Extra government fees: '+range+'. '+(result.low!==result.high?'Upper end included for planning. ':'')+result.warnings.filter(w=>/^(Choose|Select)/.test(w)).join(' ')+' Unconfirmed charges may increase this amount.';}
   $('ca-observed-date').max=today();
   const showError=(id,e)=>{$(id).textContent=e.message||String(e);$(id).hidden=false;};
   function renderTaxCandidates(selected=''){
@@ -41,13 +45,13 @@ export function setupCalifornia({getCategory,getComparison,isDirty,onDirty,onPri
       const label=$('ca-item-label-'+i).value.trim(),amount=optional('ca-item-amount-'+i);
       if(label||amount!=null&&amount!==0){if(!label||amount==null)throw new Error('Give every added dealer charge a label and amount.');items.push({label,amount,taxable:$('ca-item-tax-'+i).value==='taxable'});}
     }
-    return {state:$('ca-state').value,seller:$('ca-seller').value,category:getCategory(),salePrice:optional('ca-sale-price'),discount:num('ca-discount'),rebate:num('ca-rebate'),docFee:optional('ca-doc-fee'),bpa:$('ca-bpa').value,items,taxRate:evidence.rate,taxSource:evidence.source,taxConfirmed:$('ca-tax-confirm').checked,chargesConfirmed:$('ca-charges-confirmed').checked,vehicleType:$('ca-vehicle-type').value,modelYear:optional('model-year'),renewal:$('ca-renewal').value,zeroEmission:$('ca-zero-emission').value==='yes',override:$('ca-dmv-mode').value==='entered'?optional('ca-dmv-override'):null,otherFees:optional('ca-other-dmv'),newTires:num('ca-new-tires')};
+    return {state:$('ca-state').value,seller:$('ca-seller').value,category:getCategory(),salePrice:optional('ca-sale-price'),discount:num('ca-discount'),rebate:num('ca-rebate'),docFee:optional('ca-doc-fee'),bpa:$('ca-bpa').value,items,taxRate:evidence.rate,taxSource:evidence.source,taxConfirmed:$('ca-tax-confirm').checked,chargesConfirmed:$('ca-charges-confirmed').checked,vehicleType:$('ca-vehicle-type').value,modelYear:optional('model-year'),renewal:$('ca-renewal').value,zeroEmission:$('ca-zero-emission').value==='yes',override:$('ca-dmv-mode').value==='entered'?optional('ca-dmv-override'):null,otherFees:optional('ca-other-dmv'),governmentFees:governmentInput(),newTires:num('ca-new-tires')};
   }
   const fingerprint=()=>JSON.stringify(costInput());
   function invalidateCosts(){pendingCost=null;pendingFingerprint=null;appliedFingerprint=null;$('ca-apply-costs').disabled=true;$('ca-cost-error').hidden=true;if(!$('ca-cost-result').hidden)$('ca-cost-result').innerHTML='<p class="ca-notice">Purchase inputs changed. Re-estimate and apply the total to update your loan.</p>';onDirty();}
   function renderReceipt(result){
-    const rows=[['MSRP / asking price before tax & fees',result.startingPrice],...(result.discount?[['Dealer discount',-result.discount]]:[]),['Taxable document processing charge',result.docFee],...result.items.map(i=>[i.label+(i.taxable?' · taxable':' · entered non-taxable'),i.amount]),[`Sales/use tax · ${(result.taxRate*100).toFixed(3).replace(/0+$/,'').replace(/\.$/,'')}% on ${money(result.taxableBase)}`,result.tax],...result.dmv.lines.map(l=>[l.label+' · DMV',l.amount]),['California new-tire fee · not taxed',result.tireFee],...(result.rebate?[['Manufacturer rebate · after tax',-result.rebate]]:[])];
-    $('ca-cost-result').innerHTML=`<span class="ca-badge">YOUR CALIFORNIA COST RECEIPT</span><dl>${rows.map(([label,amount])=>`<div><dt>${esc(label)}</dt><dd>${money(amount)}</dd></div>`).join('')}<div class="ca-total"><dt>Estimated out-the-door total</dt><dd>${money(result.total)}</dd></div></dl><p class="helper">Before down payment or trade equity. Tax source: ${esc(result.taxSource)}. Loan origination fees are entered separately with each financing offer.</p><details class="ca-receipt-assumptions"><summary>What still needs confirming?</summary><ul class="ca-assumptions">${result.warnings.map(w=>`<li>${esc(w)}</li>`).join('')}<li>California does not deduct trade-in equity from the taxable selling price.</li></ul></details>`;
+    const rows=[['MSRP / asking price before tax & fees',result.startingPrice],...(result.discount?[['Dealer discount',-result.discount]]:[]),['Taxable document processing charge',result.docFee],...result.items.map(i=>[i.label+(i.taxable?' · taxable':' · entered non-taxable'),i.amount]),[`Sales/use tax · ${(result.taxRate*100).toFixed(3).replace(/0+$/,'').replace(/\.$/,'')}% on ${money(result.taxableBase)}`,result.tax],...result.dmv.lines.map(l=>[l.label+(l.low!=null&&l.low!==l.high?' · '+money(l.low)+'–'+money(l.high)+'; upper end included':'')+' · government',l.amount]),['California new-tire fee · not taxed',result.tireFee],...(result.rebate?[['Manufacturer rebate · after tax',-result.rebate]]:[])];
+    $('ca-cost-result').innerHTML=`<span class="ca-badge">YOUR CALIFORNIA COST RECEIPT</span><dl>${rows.map(([label,amount])=>`<div><dt>${esc(label)}</dt><dd>${money(amount)}</dd></div>`).join('')}<div class="ca-total"><dt>Estimated out-the-door total</dt><dd>${money(result.total)}</dd></div></dl><p class="helper">Before down payment or trade equity. Tax source: ${esc(result.taxSource)}. Loan origination fees are entered separately with each financing offer.</p><details class="ca-receipt-assumptions"><summary>What still needs confirming?</summary><ul class="ca-assumptions">${[...result.warnings,...(result.dmv.governmentExtras?.notes||[])].map(w=>`<li>${esc(w)}</li>`).join('')}<li>California does not deduct trade-in equity from the taxable selling price.</li></ul></details>`;
     $('ca-cost-result').hidden=false;$('ca-cost-result').tabIndex=-1;
     if(result.warnings.length)$('ca-cost-result').insertAdjacentHTML('afterbegin','<p class="ca-receipt-caution">Some dealer or government charges still need confirmation. This total may increase.</p>');
   }
@@ -64,6 +68,9 @@ export function setupCalifornia({getCategory,getComparison,isDirty,onDirty,onPri
     const refi=getCategory()==='refinance',builder=!refi&&$('ca-cost-mode').value==='estimate',direct=$('ca-channel').value==='direct';
     $('ca-purchase-section').hidden=refi;$('purchase-start').hidden=refi;$('ca-cost-builder').hidden=!builder;$('price-choice').disabled=refi||builder;$('price').readOnly=builder;$('price-choice').closest('.field').hidden=builder;document.querySelector('.workspace').classList.toggle('ca-build-costs',builder);$('ca-price-label').textContent=getCategory()==='used'?'Used-car asking price before tax & fees':'MSRP before tax & fees';$('ca-price-help').textContent=getCategory()==='used'?'Use today’s asking price—not the car’s original MSRP. Add any discount below.':'The manufacturer’s suggested price. Add a dealer discount below if you have one.';
     $('ca-address-fields').hidden=$('ca-tax-mode').value!=='lookup';$('ca-manual-tax').hidden=$('ca-tax-mode').value!=='manual';
+    $('ca-fee-year').value=$('model-year').value;
+    $('ca-certificate-field').hidden=getCategory()!=='used';
+    try{governmentPreview();}catch(e){$('ca-government-summary').textContent=e.message;}
     const override=$('ca-dmv-mode').value==='entered';$('ca-dmv-override-field').hidden=!override;document.querySelectorAll('.ca-dmv-model-field').forEach(e=>e.hidden=override);$('ca-renewal-field').hidden=override||getCategory()!=='used';
     $('ca-direct-membership').hidden=!direct||!document.querySelector('input[name="estimate-basis"][value="daily"]').checked;$('ca-local-lender').hidden=!direct;
     document.querySelector('.lender-card').hidden=!direct;document.querySelector('.workspace').classList.toggle('ca-dealer-channel',!direct);
@@ -113,13 +120,15 @@ export function setupCalifornia({getCategory,getComparison,isDirty,onDirty,onPri
   $('ca-lookup-tax').addEventListener('click',lookup);$('ca-calculate-costs').addEventListener('click',calculateCosts);$('ca-apply-costs').addEventListener('click',applyCosts);$('ca-freeze-estimate').addEventListener('click',freeze);$('ca-record-quote').addEventListener('click',recordQuote);$('ca-export-quotes').addEventListener('click',exportRecords);
   $('ca-add-charge').addEventListener('click',()=>{const next=[...document.querySelectorAll('.ca-item-row')].find(e=>e.hidden);if(next){next.hidden=false;next.querySelectorAll('input,select').forEach(e=>e.disabled=false);next.querySelector('input').focus();}if(![...document.querySelectorAll('.ca-item-row')].some(e=>e.hidden))$('ca-add-charge').disabled=true;});
   $('ca-cost-builder').addEventListener('input',event=>{
+    if(event.target.id==='ca-fee-year')return;
     if(event.target.id==='ca-estimate-ack')return;
     if(['ca-address','ca-city','ca-zip'].includes(event.target.id)){taxLookup=null;taxKey='';$('ca-tax-confirm').checked=false;renderTaxCandidates();}
     if(event.target.id==='ca-tax-candidate')$('ca-tax-confirm').checked=false;
     invalidateCosts();configure();
   });
   ['ca-state','ca-channel','ca-navy-member','ca-cost-mode'].forEach(id=>$(id).addEventListener('change',()=>{configure();onDirty();}));
-  $('model-year').addEventListener('change',()=>{if($('ca-cost-mode').value==='estimate')invalidateCosts();});
+  $('ca-fee-year').addEventListener('change',()=>{$('model-year').value=$('ca-fee-year').value;$('model-year').dispatchEvent(new Event('change',{bubbles:true}));});
+  $('model-year').addEventListener('change',()=>{if($('ca-cost-mode').value==='estimate')invalidateCosts();configure();});
   $('ca-quote-check').addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target.tagName==='INPUT'&&event.target.type!=='checkbox'){event.preventDefault();recordQuote();}});
   function capture(){return {taxLookup,taxKey,taxSelected:$('ca-tax-candidate').value,pendingCost,pendingFingerprint,appliedCost,appliedFingerprint,forecast,visibleRows:[...document.querySelectorAll('.ca-item-row')].filter(e=>!e.hidden).length};}
   function restore(saved){

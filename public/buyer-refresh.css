@@ -85,3 +85,5 @@
   #print-report .report-notes{font-size:9pt;color:#3c4b63}
   @page{margin:16mm}
 }
+
+.ca-government-fees{border-top:1px solid #dce4ef;margin:16px 0;padding-top:20px}.ca-government-fees h4{font-size:18px;margin:0 0 8px;color:#14213d}.ca-government-fees .ca-notice{margin-bottom:12px}
