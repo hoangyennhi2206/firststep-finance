@@ -1,6 +1,6 @@
 # FirstStep Finance — California car loans
 
-Version 6.2 is an educational planning website for California residents and California-registered vehicles: new cars, used cars, and refinancing. It is not a lender, broker, approval service, or verified personalized pricing engine. The service-area question is a self-reported scope check; it does not verify residence or confer regulatory authorization.
+Version 6.2.1 is an educational planning website for California residents and California-registered vehicles: new cars, used cars, and refinancing. It is not a lender, broker, approval service, or verified personalized pricing engine. The service-area question is a self-reported scope check; it does not verify residence or confer regulatory authorization.
 
 ## Buyer experience in version 6.2
 
@@ -78,7 +78,7 @@ Optional refresh: node scripts/update-vehicles.mjs
 
 ## Privacy
 
-Loan, vehicle, budget, and quote inputs stay in page memory. They are not sent to lenders, stored in cookies/local storage, or collected by an analytics service. Reloading closes these drafts. A consented tax lookup sends only address/city/ZIP through this server to CDTFA. The server does not log or persist those addresses; responses use no-store. Hosts/network providers may have their own traffic logs. Rate requests contain no visitor financial inputs. CSV exports exclude the street address and household income/budget; they include the loan/vehicle/quote details needed to understand a comparison. Formula-like CSV text is escaped. Avoid entering personal identifiers in offer labels. The help section links to FAQs and rate education. Email support is not connected; no fake mailbox is presented as working.
+Loan, vehicle, budget, and quote inputs stay in page memory. They are not sent to lenders, stored in cookies/local storage, or collected by an analytics service. Reloading closes these drafts. A consented tax lookup sends only address/city/ZIP through this server to CDTFA. The server does not log or persist those addresses; responses use no-store. Hosts/network providers may have their own traffic logs. Rate requests contain no visitor financial inputs. CSV exports exclude the street address and household income/budget; they include the loan/vehicle/quote details needed to understand a comparison. Formula-like CSV text is escaped. Avoid entering personal identifiers in offer labels. The owner-confirmed business inbox is firststepfinanceca@gmail.com. The email button opens a generic draft in the visitor's email app; no comparison or budget is automatically included. The copy button copies only that public address. The help section also retains FAQs and rate education. Email delivery is handled by the visitor's email app and Gmail, not by this Node server.
 
 ## Make a public website
 
@@ -88,6 +88,7 @@ For a permanent address, create a Node/container hosting account, upload this pr
 
 ## Development and verification
 
-Run node scripts/build.mjs after editing scripts/buyer.html, public/california-view.mjs, or public/planning-view.mjs. It generates public/index.html. Run node --test test/*.test.mjs (or npm test if npm is installed) for the numerical, rate-feed, quote-check, source-validation, vehicle, and California cost tests. All 135 tests passed for this release. The UI is standard HTML/CSS/JavaScript with no browser framework or external dependencies. Browser QA covers desktop and small-screen form/results behavior. See README-AUTO.md for the active source map.
+Run node scripts/build.mjs after editing scripts/buyer.html, public/california-view.mjs, or public/planning-view.mjs. It generates public/index.html. Run node --test test/*.test.mjs (or npm test if npm is installed) for the numerical, rate-feed, quote-check, source-validation, vehicle, and California cost tests. All 140 tests passed for this release. The UI is standard HTML/CSS/JavaScript with no browser framework or external dependencies. Browser QA covers desktop and small-screen form/results behavior. See README-AUTO.md for the active source map.
+
 
 

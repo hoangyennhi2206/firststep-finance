@@ -23,3 +23,6 @@ The release ZIP excludes obsolete design variants, local screenshots, helper exe
 - public/buyer-refresh.css: readable helper text, visible APR selection, summary cards, prominent budget entry, and print layout.
 - public/comparison-report.mjs and test/comparison-report.test.mjs: safe printable/PDF report, source dates, quote escaping, fee distinctions, and address/budget exclusion.
 
+
+- public/contact-settings.mjs, public/contact.mjs, test/contact.test.mjs: owner-confirmed email, static mailto link, public-address copying, pending setup handling, and generic draft privacy checks.
+
