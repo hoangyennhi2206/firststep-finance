@@ -7,6 +7,11 @@ on:
     - cron: '47 9 * * *'
       timezone: America/Los_Angeles
   workflow_dispatch:
+    inputs:
+      verify_report:
+        description: Re-extract and verify the current Experian PDF too
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,7 +23,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
@@ -35,21 +40,42 @@ jobs:
         id: refresh
         continue-on-error: true
         run: node scripts/update-daily-rates.mjs
+      - name: Prepare official-report chart reader
+        id: reader
+        continue-on-error: true
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
+          python3 -m venv /tmp/firststep-report-reader
+          /tmp/firststep-report-reader/bin/python -m pip install --only-binary=:all: -r scripts/experian-requirements.txt
+      - name: Check for a new Experian report and validate its figures
+        id: experian
+        continue-on-error: true
+        env:
+          EXPERIAN_PYTHON: /tmp/firststep-report-reader/bin/python
+          VERIFY_REPORT: ${{ inputs.verify_report }}
+        run: |
+          if [ "$VERIFY_REPORT" = 'true' ]; then
+            node scripts/update-experian-rates.mjs --verify-current
+          else
+            node scripts/update-experian-rates.mjs
+          fi
       - name: Save only rate snapshots and check status
         if: ${{ !cancelled() && steps.refresh.outcome != 'skipped' }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add public/current-auto-rates.json public/ca-lender-reference.json public/apr-update-status.json
+          git add public/current-auto-rates.json public/ca-lender-reference.json public/apr-update-status.json public/experian-credit-rates.json public/experian-update-status.json
           if ! git diff --cached --quiet; then
-            git commit -m 'chore: refresh verified APR references'
+            git commit -m 'chore: refresh verified lender and credit-score references'
             git push origin HEAD:main
           fi
       - name: Check current-day references on the public website
         if: ${{ !cancelled() && steps.refresh.outcome != 'skipped' }}
         run: node scripts/check-live-aprs.mjs
       - name: Report a failed official source
-        if: ${{ !cancelled() && steps.refresh.outcome == 'failure' }}
+        if: ${{ !cancelled() && (steps.refresh.outcome == 'failure' || steps.experian.outcome == 'failure' || steps.reader.outcome == 'failure') }}
         run: |
           cat public/apr-update-status.json
+          cat public/experian-update-status.json
           exit 1
