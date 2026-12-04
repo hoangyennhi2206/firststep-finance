@@ -74,7 +74,8 @@ export function estimateGovernmentExtras(p,now=new Date()){
 
  const fuel=f.fuel,year=Number(p.modelYear),feeYear=Number(dateKey(now).slice(0,4)),age=feeYear-year;
  const validYear=Number.isInteger(year)&&year>=1886&&year<=feeYear+1;
- if(fuel==='electric')notes.push('Battery-electric / hydrogen fuel-cell: no modeled smog charge. Hybrids do not qualify as zero-emission vehicles.');
+ if(f.addressExempt===true&&f.county==='Los Angeles'&&f.matchedZip==='90704')notes.push('Matched Catalina Island ZIP 90704: the DMV-listed address smog exception is applied. Confirm the vehicle registration record.');
+ else if(fuel==='electric')notes.push('Battery-electric / hydrogen fuel-cell: no modeled smog charge. Hybrids do not qualify as zero-emission vehicles.');
  else if(!['gas','hybrid','diesel'].includes(fuel))warnings.push('Select a powertrain to estimate smog fees and any ZEV renewal fee. These amounts are not included yet.');
  else if(!validYear)warnings.push('Choose a model year to estimate smog fees. No smog amount is included yet.');
  else if((fuel==='diesel'&&year<=1997)||(fuel!=='diesel'&&year<=1975))notes.push('The selected model year is normally exempt from the modeled smog requirement.');

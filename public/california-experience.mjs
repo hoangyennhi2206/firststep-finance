@@ -1,5 +1,7 @@
 import {estimateCaliforniaPurchase,requireCalifornia,validateCaPricing,checkCaQuote,summarizeCaQuotes,quoteKey} from './california-model.mjs';
 import {estimateGovernmentExtras} from './california-government-fees.mjs';
+import {addressContextFromLookup} from './california-address-context.mjs';
+import {createAddressAutofill} from './california-address-autofill.mjs';
 const $=id=>document.getElementById(id),money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -8,8 +10,14 @@ const channelName=c=>c==='dealer'?'Dealer-arranged':'Direct lender';
 export function setupCalifornia({getCategory,getComparison,isDirty,onDirty,onPrice}){
   let taxLookup=null,taxKey='',pendingCost=null,pendingFingerprint=null,appliedCost=null,appliedFingerprint=null,forecast=null,golden=null;
   const records=[];
+  const addressAutofill=createAddressAutofill({countyInput:$('ca-county'),smogInput:$('ca-smog-area'),statusElements:[$('ca-address-prefill-status'),$('ca-address-area-status')],reapplyButton:$('ca-use-address-suggestions'),detailsElement:$('ca-address-area-note')});
   $('ca-fee-year').innerHTML=$('model-year').innerHTML;
-  function governmentInput(){return {fuel:({'no':'gas','yes':'electric','hybrid':'hybrid','diesel':'diesel'})[$('ca-zero-emission').value]||'unknown',county:$('ca-county').value,countyTotal:optional('ca-county-total'),smogArea:$('ca-smog-area').value,plate:$('ca-plate').value,certificate:$('ca-smog-certificate').value,replacementTitle:$('ca-replacement-title').checked};}
+  function governmentInput(){const context=addressAutofill.matchingContext();return {fuel:({'no':'gas','yes':'electric','hybrid':'hybrid','diesel':'diesel'})[$('ca-zero-emission').value]||'unknown',county:$('ca-county').value,countyTotal:optional('ca-county-total'),smogArea:$('ca-smog-area').value,plate:$('ca-plate').value,certificate:$('ca-smog-certificate').value,replacementTitle:$('ca-replacement-title').checked,addressExempt:context?.smog.addressExempt===true,matchedZip:context?.zip||null};}
+  function syncAddressSuggestions(force=false){
+    const fresh=taxLookup&&Number.isFinite(Date.parse(taxLookup.checkedAt))&&new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(taxLookup.checkedAt))===today();
+    const context=$('ca-tax-mode').value==='lookup'&&taxKey===addressKey()&&fresh?addressContextFromLookup(taxLookup,$('ca-tax-candidate').value):null;
+    addressAutofill.apply(context,{force});
+  }
   function governmentPreview(){const result=estimateGovernmentExtras({category:getCategory(),renewal:$('ca-renewal').value,modelYear:optional('model-year'),governmentFees:governmentInput()});const range=result.low===result.high?money(result.total):money(result.low)+'–'+money(result.high);$('ca-government-summary').textContent='Extra government fees: '+range+'. '+(result.low!==result.high?'Upper end included for planning. ':'')+result.warnings.filter(w=>/^(Choose|Select)/.test(w)).join(' ')+' Unconfirmed charges may increase this amount.';}
   $('ca-observed-date').max=today();
   const showError=(id,e)=>{$(id).textContent=e.message||String(e);$(id).hidden=false;};
@@ -20,6 +28,7 @@ export function setupCalifornia({getCategory,getComparison,isDirty,onDirty,onPri
     $('ca-tax-status').textContent=taxLookup?`${taxLookup.formattedAddress}. Checked ${new Date(taxLookup.checkedAt).toLocaleString('en-US',{timeZone:'America/Los_Angeles'})} PT. Confirm the jurisdiction before using it.`:'';
   }
   async function lookup(){
+    taxLookup=null;taxKey='';$('ca-tax-confirm').checked=false;addressAutofill.clear();invalidateCosts();configure();
     $('ca-tax-status').textContent='Looking up this address with CDTFA…';$('ca-lookup-tax').disabled=true;
     try{
       const request={address:$('ca-address').value.trim(),city:$('ca-city').value.trim(),zip:$('ca-zip').value.trim(),consent:$('ca-tax-consent').checked};
@@ -27,8 +36,8 @@ export function setupCalifornia({getCategory,getComparison,isDirty,onDirty,onPri
       const requestedKey=addressKey(),r=await fetch('/api/ca-tax-address',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request),signal:AbortSignal.timeout(20000)}),data=await r.json();
       if(!r.ok)throw new Error(data.error||'Tax lookup unavailable.');
       if(addressKey()!==requestedKey)throw new Error('The address changed during lookup. Check it again.');
-      taxLookup=data;taxKey=requestedKey;$('ca-tax-confirm').checked=false;renderTaxCandidates(data.candidates.length===1?'0':'');invalidateCosts();
-    }catch(e){taxLookup=null;taxKey='';renderTaxCandidates();$('ca-tax-status').textContent=(e.name==='AbortError'?'The tax service timed out. Use the official lookup or try again.':e.message)+' You can select “I checked a rate with CDTFA” instead.';}
+      taxLookup=data;taxKey=requestedKey;$('ca-tax-confirm').checked=false;renderTaxCandidates(data.candidates.length===1?'0':'');invalidateCosts();configure();
+    }catch(e){taxLookup=null;taxKey='';renderTaxCandidates();addressAutofill.clear();configure();$('ca-tax-status').textContent=(e.name==='AbortError'?'The tax service timed out. Use the official lookup or try again.':e.message)+' You can select “I checked a rate with CDTFA” instead.';}
     finally{$('ca-lookup-tax').disabled=false;}
   }
   function taxEvidence(){
@@ -68,6 +77,7 @@ export function setupCalifornia({getCategory,getComparison,isDirty,onDirty,onPri
     const refi=getCategory()==='refinance',builder=!refi&&$('ca-cost-mode').value==='estimate',direct=$('ca-channel').value==='direct';
     $('ca-purchase-section').hidden=refi;$('purchase-start').hidden=refi;$('ca-cost-builder').hidden=!builder;$('price-choice').disabled=refi||builder;$('price').readOnly=builder;$('price-choice').closest('.field').hidden=builder;document.querySelector('.workspace').classList.toggle('ca-build-costs',builder);$('ca-price-label').textContent=getCategory()==='used'?'Used-car asking price before tax & fees':'MSRP before tax & fees';$('ca-price-help').textContent=getCategory()==='used'?'Use today’s asking price—not the car’s original MSRP. Add any discount below.':'The manufacturer’s suggested price. Add a dealer discount below if you have one.';
     $('ca-address-fields').hidden=$('ca-tax-mode').value!=='lookup';$('ca-manual-tax').hidden=$('ca-tax-mode').value!=='manual';
+    syncAddressSuggestions();
     $('ca-fee-year').value=$('model-year').value;
     $('ca-certificate-field').hidden=getCategory()!=='used';
     try{governmentPreview();}catch(e){$('ca-government-summary').textContent=e.message;}
@@ -122,17 +132,22 @@ export function setupCalifornia({getCategory,getComparison,isDirty,onDirty,onPri
   $('ca-cost-builder').addEventListener('input',event=>{
     if(event.target.id==='ca-fee-year')return;
     if(event.target.id==='ca-estimate-ack')return;
-    if(['ca-address','ca-city','ca-zip'].includes(event.target.id)){taxLookup=null;taxKey='';$('ca-tax-confirm').checked=false;renderTaxCandidates();}
-    if(event.target.id==='ca-tax-candidate')$('ca-tax-confirm').checked=false;
+    if(['ca-address','ca-city','ca-zip'].includes(event.target.id)){taxLookup=null;taxKey='';$('ca-tax-confirm').checked=false;renderTaxCandidates();addressAutofill.clear({resetManual:true});}
+    if(event.target.id==='ca-tax-consent'&&!event.target.checked){taxLookup=null;taxKey='';$('ca-tax-confirm').checked=false;renderTaxCandidates();addressAutofill.clear();}
+    if(['ca-tax-candidate','ca-tax-mode'].includes(event.target.id))$('ca-tax-confirm').checked=false;
+    if(event.target.id==='ca-county')addressAutofill.manual('county');
+    if(event.target.id==='ca-smog-area')addressAutofill.manual('smog');
     invalidateCosts();configure();
   });
+  $('ca-use-address-suggestions').addEventListener('click',()=>{syncAddressSuggestions(true);$('ca-tax-confirm').checked=false;invalidateCosts();configure();});
   ['ca-state','ca-channel','ca-navy-member','ca-cost-mode'].forEach(id=>$(id).addEventListener('change',()=>{configure();onDirty();}));
   $('ca-fee-year').addEventListener('change',()=>{$('model-year').value=$('ca-fee-year').value;$('model-year').dispatchEvent(new Event('change',{bubbles:true}));});
   $('model-year').addEventListener('change',()=>{if($('ca-cost-mode').value==='estimate')invalidateCosts();configure();});
   $('ca-quote-check').addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target.tagName==='INPUT'&&event.target.type!=='checkbox'){event.preventDefault();recordQuote();}});
-  function capture(){return {taxLookup,taxKey,taxSelected:$('ca-tax-candidate').value,pendingCost,pendingFingerprint,appliedCost,appliedFingerprint,forecast,visibleRows:[...document.querySelectorAll('.ca-item-row')].filter(e=>!e.hidden).length};}
+  function capture(){return {taxLookup,taxKey,taxSelected:$('ca-tax-candidate').value,addressAutofill:addressAutofill.capture(),pendingCost,pendingFingerprint,appliedCost,appliedFingerprint,forecast,visibleRows:[...document.querySelectorAll('.ca-item-row')].filter(e=>!e.hidden).length};}
   function restore(saved){
     ({taxLookup=null,taxKey='',pendingCost=null,pendingFingerprint=null,appliedCost=null,appliedFingerprint=null,forecast=null}=saved||{});
+    addressAutofill.restore(saved?.addressAutofill);
     document.querySelectorAll('.ca-item-row').forEach((e,i)=>{e.hidden=i>=(saved?.visibleRows||2);e.querySelectorAll('input,select').forEach(input=>input.disabled=e.hidden);});$('ca-add-charge').disabled=(saved?.visibleRows||2)>=6;
     if(!saved&&getCategory()!=='new')$('ca-new-tires').value='0';
     renderTaxCandidates(saved?.taxSelected||'');$('ca-cost-result').hidden=!pendingCost;if(pendingCost)renderReceipt(pendingCost);$('ca-apply-costs').disabled=!pendingCost;
