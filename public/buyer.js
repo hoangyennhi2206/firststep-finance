@@ -10,6 +10,7 @@ import {setupCalifornia} from './california-experience.mjs';
 import {carRunningCosts,monthlyCarBudget} from './monthly-car-budget.mjs';
 import {createComparisonReport} from './comparison-report.mjs';
 import {setupContact} from './contact.mjs';
+import {RATE_EVIDENCE,rateKindLabel} from './rate-evidence.mjs';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
@@ -109,13 +110,13 @@ function renderRateSelection(){
   caExperience?.configure();
   $('#selected-rate-note').innerHTML=daily
     ?'<strong>'+(!live.available?'No matching current lender reference':p.navyMembership!=='yes'?'Confirm membership to use this reference':'Your comparison uses '+percent(live.rate)+' APR · Advertised lender minimum')+'</strong>'+(p.navyMembership!=='yes'?'Choose your membership status in the card above. ':esc(live.reason||'Navy Federal direct application only. Excellent credit and vehicle rules apply.'))+(live.status==='stale'?' Saved data; today’s check has not succeeded.':'')
-    :'<strong>Your comparison uses approximately '+percent(ref.rate)+' APR</strong>Historical national credit-score context · '+esc(RATE_DATA.source)+' '+esc(RATE_DATA.period)+'. This is a planning reference, not your personal offer.';
+    :'<strong>Your comparison uses approximately '+percent(ref.rate)+' average loan rate</strong>Historical national credit-score context · '+esc(RATE_DATA.source)+' '+esc(RATE_DATA.period)+'. This is a planning reference, not your personal offer.';
 }
 function renderRateCards(){
   const p=readProfile(),ref=creditEstimate(p),principal=validateBuyerProfile(p);
   $('#rate-profile-summary').textContent=`${categoryNames[category]}${p.vehicleName?' · '+p.vehicleName:''} · ${money(principal)} before new loan fees · ${p.term} months.`;
   $('#estimated-rate').textContent='≈ '+percent(ref.rate);$('#estimated-caption').textContent=ref.scoreRange==='all credit scores'?'An all-score average; add your credit range for more context.':`Scores ${ref.scoreRange} · ${ref.kind}-car average`;
-  $('#estimated-source').innerHTML=`${RATE_DATA.source} · ${RATE_DATA.period}. <a href="${RATE_DATA.url}" target="_blank" rel="noopener noreferrer">See the source ↗</a>${category==='refinance'?'<br>Used-car purchase averages are a refinance planning proxy, not a refinance-rate series.':''}`;
+  $('#estimated-source').innerHTML=`Industry report: ${RATE_DATA.source} · ${RATE_DATA.period} · ${RATE_DATA.scoreModel}. <a href="${RATE_DATA.url}" target="_blank" rel="noopener noreferrer">Original report ↗</a><br>Reviewed ${RATE_DATA.verified}.${category==='refinance'?'<br>Used-car purchase averages are a refinance planning proxy, not a refinance-rate series.':''}`;
   const live=publishedBenchmark(p,p.term,feed?.snapshot);
   $('#lender-rate').classList.toggle('unavailable',!live.available);
   if(live.available){$('#lender-rate').textContent=percent(live.rate);$('#lender-source').innerHTML=`<a href="${live.url}" target="_blank" rel="noopener noreferrer">${CURRENT_SOURCE.name} ↗</a> · ${live.termMin}–${live.termMax} months.<br>Effective ${date(live.asOf)} · Checked ${stamp(live.checkedAt)}.<br>Excellent credit and membership eligibility required.${live.status==='stale'?'<br><strong>Saved data. A current-day check has not succeeded.</strong>':''}`;$('#lender-classification').textContent=live.classification;}
@@ -153,14 +154,14 @@ function rowsHTML(rows,c,highlight=false){return rows.map(row=>`<tr class="${row
 function sourceHTML(s){
   if(s.basis==='quote')return `<span class="source-type">Your written offer</span><strong>${esc(s.name)}</strong>${s.channel==='dealer'?'Dealer-arranged':'Direct lender'} · quote dated ${esc(s.quoteDate||'not supplied')}. Note rate and loan fees entered by you, not independently verified.${s.disclosedAPR==null?'':` Disclosed APR: ${percent(s.disclosedAPR)} (not used again in payment math).`}`;
   const r=s.reference;
-  if(s.basis==='credit')return `<span class="source-type">Credit-score APR estimate</span><strong>${RATE_DATA.source} · ${RATE_DATA.period}</strong>${esc(r.scoreRange)}. Historical national average; not a California/channel-calibrated prediction.${category==='refinance'?' Used-car purchase data is a refinance proxy.':''} <a href="${r.url}" target="_blank" rel="noopener noreferrer">Source ↗</a>`;
-  return `<span class="source-type">Advertised APR what-if</span><strong>${CURRENT_SOURCE.name}</strong>Direct application · ${r.termMin}–${r.termMax} month band. Effective ${date(r.asOf)}; checked ${stamp(r.checkedAt)}. Excellent credit and eligible membership required.${r.status==='stale'?' Saved data.':''} <a href="${r.url}" target="_blank" rel="noopener noreferrer">Source ↗</a>`;
+  if(s.basis==='credit')return `<span class="source-type">Credit-score loan-rate average</span><strong>Industry report · ${RATE_DATA.source} · ${RATE_DATA.period}</strong>${esc(r.scoreRange)} · ${RATE_DATA.scoreModel}. Reported average loan rate; not a California/channel-calibrated prediction.${category==='refinance'?' Used-car purchase data is a refinance proxy.':''} <a href="${r.url}" target="_blank" rel="noopener noreferrer">Report ↗</a> · <a href="${RATE_EVIDENCE.credit}" target="_blank" rel="noopener noreferrer">CFPB guide ↗</a>`;
+  return `<span class="source-type">Advertised APR what-if</span><strong>${CURRENT_SOURCE.name}</strong>Direct application · ${r.termMin}–${r.termMax} month band. Effective ${date(r.asOf)}; checked ${stamp(r.checkedAt)}. Excellent credit and eligible membership required.${r.status==='stale'?' Saved data.':''} <a href="${r.url}" target="_blank" rel="noopener noreferrer">Lender source ↗</a> · <a href="${RATE_EVIDENCE.advertised}" target="_blank" rel="noopener noreferrer">CFPB guide ↗</a>`;
 }
 function renderResults(){
   const c=comparison;
   $('#result-eyebrow').textContent=example?'AN EXAMPLE COMPARISON':'YOUR COMPARISON';
   $('#result-context').textContent=`${categoryNames[c.profile.category]}${c.profile.vehicleName?' · '+c.profile.vehicleName:''} · ${money(c.basePrincipal)} before new loan fees.`;
-  $('#comparison-snapshot').innerHTML=c.scenarios.map((s,i)=>`<article class="snapshot-card ${c.lowestCost[i]?'best-column':''}"><span>${esc(s.name)}</span><strong>${money(s.payment)} <small>/ month</small></strong><p>${s.months} months · ${s.basis==='quote'?'':'≈ '}${percent(s.annualRate)} ${s.basis==='quote'?'note rate':'APR reference'}</p><p><b>${money(s.totalInterest)}</b> total interest</p></article>`).join('');
+  $('#comparison-snapshot').innerHTML=c.scenarios.map((s,i)=>`<article class="snapshot-card ${c.lowestCost[i]?'best-column':''}"><span>${esc(s.name)}</span><strong>${money(s.payment)} <small>/ month</small></strong><p>${s.months} months · ${s.basis==='quote'?'':'≈ '}${percent(s.annualRate)} ${rateKindLabel(s.basis)}</p><p><b>${money(s.totalInterest)}</b> total interest</p></article>`).join('');
   $('#result-sources').innerHTML=c.scenarios.map(s=>`<div class="source-chip">${sourceHTML(s)}</div>`).join('');
   $('#refinance-summary').hidden=!c.refinance;
   if(c.refinance)$('#refinance-summary').innerHTML=`Keeping your current loan: approximately <strong>${money(c.current.payment)} / month</strong>, ${c.profile.remaining} payments left, and <strong>${money(c.current.totalInterest)} remaining interest</strong>. New refinance fees can reduce savings.`;
@@ -169,7 +170,7 @@ function renderResults(){
   const minRate=Math.min(...c.scenarios.map(s=>s.annualRate));
   $('#comparison-body').innerHTML=rowsHTML([
     {title:'Loan balance',help:'Starting amount financed',cells:c.scenarios.map(s=>`${money(s.principal)}${s.financedFees?`<small>Includes ${money(s.financedFees)} financed loan fees</small>`:''}`)},
-    {title:'Rate used',help:'Check the rate type for each option',cells:c.scenarios.map(s=>`<span class="${comparableRates&&Math.abs(s.annualRate-minRate)<0.00001?'best-rate':''}">${s.basis==='quote'?'':'≈ '}${percent(s.annualRate)}</span><small>${s.basis==='quote'?'Note interest rate':'APR planning reference'}</small>`)},
+    {title:'Rate used',help:'Check the rate type for each option',cells:c.scenarios.map(s=>`<span class="${comparableRates&&Math.abs(s.annualRate-minRate)<0.00001?'best-rate':''}">${s.basis==='quote'?'':'≈ '}${percent(s.annualRate)}</span><small>${rateKindLabel(s.basis)}</small>`)},
     {title:'Monthly payment',help:'Principal + interest only',className:'payment-row',cells:c.scenarios.map(s=>`${money(s.payment)}<small>per month</small>`)},
     {title:'Total loan payments',help:'Principal + interest over the full term',cells:c.scenarios.map(s=>`${money(s.totalPayments)}<small>${s.months} scheduled payments</small>`)},
     {title:'Total interest only',help:'Cost of interest over the full term',className:'interest-row',cells:c.scenarios.map(s=>money(s.totalInterest))},
@@ -267,7 +268,7 @@ function downloadComparison(){
   ])rows.push([label,...c.scenarios.map(get)]);
   if(c.refinance)rows.push(['Current balance',c.profile.balance],['Current note rate (%)',c.profile.currentRate],['Current payments remaining',c.profile.remaining],['Borrowing-cost savings at horizon vs keeping current loan',...c.refinanceResults.map(r=>r.horizonReduction)]);
   if($('#ca-cost-mode').value==='estimate'&&!c.refinance){const receipt=caExperience.receipt();if(receipt)rows.push(['MSRP / asking price before tax and fees',receipt.startingPrice],['Dealer discount',receipt.discount],['California estimated purchase total',receipt.total],['Taxable purchase base',receipt.taxableBase],['Address-based or entered tax rate (%)',receipt.taxRate*100],['Sales/use tax',receipt.tax],['Tax source (street address excluded)',receipt.taxSource],['DMV total / subtotal',receipt.dmv.total],['DMV method',receipt.dmv.method],['New tire fee',receipt.tireFee],['Cost assumptions',receipt.warnings.join(' ')]);}
-  rows.push(['Method','Fixed-rate monthly amortization. APR references are approximate and not personalized offers. Loan payments exclude down payment, upfront fees, and running costs. Unknown fees and prepayment charges are excluded.'],['Privacy','Income, debt, and personal-budget entries are excluded.']);
+  rows.push(['Method','Fixed-rate monthly amortization. Industry averages and advertised APR references are approximate planning rates, not personalized offers. Loan payments exclude down payment, upfront fees, and running costs. Unknown fees and prepayment charges are excluded.'],['Privacy','Income, debt, and personal-budget entries are excluded.']);
   const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='firststep-car-loan-comparison.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 let guideTrigger=null;

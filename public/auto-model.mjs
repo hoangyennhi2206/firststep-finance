@@ -3,16 +3,18 @@ import { samePaymentPlan } from './decision-math.mjs';
 import { currentReference } from './current-reference.mjs';
 
 export const RATE_DATA = Object.freeze({
-  period: 'Q2 2026', published: 'November 13, 2026', verified: 'November 20, 2026',
+  period: 'Q3 2026', published: 'December 3, 2026', verified: 'December 4, 2026',
   source: 'Experian', scoreModel: 'VantageScore 4.0',
-  url: 'https://www.experian.com/blogs/ask-experian/average-car-loan-interest-rates-by-credit-score/',
-  average: { new: 6.35, used: 11.19 },
+  url: 'https://www.experian.com/content/dam/noindex/na/us/automotive/finance-trends/2026/experian-safm-q3-2026.pdf#page=46',
+  announcementUrl: 'https://www.experianplc.com/newsroom/press-releases/2026/car-segment-gains-ground-in-new-vehicle-financing-in-q3-2026--ac',
+  sourceType:'Industry report', rateMeasure:'Reported average loan rate', governmentSource:false,
+  average: { new: 6.36, used: 11.16 },
   tiers: {
-    excellent: { label: '781–850', new: 4.41, used: 6.29 },
-    good: { label: '661–780', new: 6.15, used: 8.81 },
-    fair: { label: '601–660', new: 9.71, used: 13.93 },
-    rebuilding: { label: '501–600', new: 13.52, used: 19.10 },
-    lower: { label: '300–500', new: 16.11, used: 21.62 }
+    excellent: { label: '781–850', new: 4.37, used: 6.36 },
+    good: { label: '661–780', new: 6.20, used: 8.85 },
+    fair: { label: '601–660', new: 9.87, used: 13.95 },
+    rebuilding: { label: '501–600', new: 13.69, used: 19.04 },
+    lower: { label: '300–500', new: 16.31, used: 21.54 }
   }
 });
 

@@ -27,7 +27,7 @@ export function validateBuyerProfile(profile,now=new Date()){
 
 export function creditEstimate(profile){
   const ref=referenceRate(profile.credit,profile.category);
-  return {...ref,sourceType:'credit-average',source:RATE_DATA.source,url:RATE_DATA.url,period:RATE_DATA.period,verified:RATE_DATA.verified,rateType:'APR reference'};
+  return {...ref,sourceType:'credit-average',source:RATE_DATA.source,url:RATE_DATA.url,period:RATE_DATA.period,verified:RATE_DATA.verified,scoreModel:RATE_DATA.scoreModel,rateMeasure:RATE_DATA.rateMeasure,rateType:'Industry average loan rate'};
 }
 
 export function publishedBenchmark(profile,months,snapshot,now=new Date()){
@@ -62,7 +62,7 @@ export function buildBuyerComparison(input,now=new Date()){
   if(!['terms','estimate-offer','offers'].includes(mode))throw new RangeError('Choose a comparison type.');
   const estimate=months=>{
     const ref=planningReference(profile,term(months),estimateBasis,snapshot,now);
-    return {months,annualRate:ref.rate,fees:0,financeFees:false,feesKnown:false,buyRate:null,disclosedAPR:null,basis:estimateBasis,rateType:'APR reference',reference:ref};
+    return {months,annualRate:ref.rate,fees:0,financeFees:false,feesKnown:false,buyRate:null,disclosedAPR:null,basis:estimateBasis,rateType:ref.rateType,reference:ref};
   };
   const quote=index=>{
     const q=input.quotes?.[index];if(!q)throw new RangeError('Enter your lender offer.');

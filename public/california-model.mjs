@@ -85,7 +85,7 @@ export function checkCaQuote(forecast,q,now=new Date()){
   if(Math.abs(monthly-modeled)>1)reasons.push('Written payment differs from standard amortization by over $1; verify the inputs or special loan structure.');
   const matched=!reasons.length,otd=q.otd==null||q.otd===''?null:valid(q.otd,'quoted out-the-door total',1);
   return {id:q.id||'',lender,recordedAt:now.toISOString(),date:q.date,channel:q.channel,category:q.category,principal,months,monthly,noteRate,apr,fees,otd,forecast:{...forecast},matched,reasons,
-    paymentGap:matched?caMoney(monthly-forecast.payment):null,aprGap:matched&&apr!=null?caMoney(apr-forecast.apr):null,
+    paymentGap:matched?caMoney(monthly-forecast.payment):null,aprGap:matched&&apr!=null&&forecast.method==='daily'&&forecast.rateMeasure==='apr'?caMoney(apr-forecast.apr):null,
     otdGap:q.sameVehicle&&q.state==='CA'&&otd!=null&&forecast.otd!=null?caMoney(otd-forecast.otd):null};
 }
 export const quoteKey=r=>JSON.stringify([r.forecast?.method,r.lender.trim().toLowerCase(),r.date,r.channel,r.category,r.principal,r.months,r.monthly,r.noteRate,r.apr,r.fees]);
