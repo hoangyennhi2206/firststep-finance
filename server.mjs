@@ -5,19 +5,26 @@ import { fileURLToPath } from 'node:url';
 import { createRateService } from './lib/rate-feed.mjs';
 import {createCaDirectService,lookupCaAddress} from './lib/ca-services.mjs';
 import {fetchSavedNavy,fetchSavedGolden} from './lib/rate-backup.mjs';
+import {createCreditService} from './lib/credit-service.mjs';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const rates=createRateService({cacheFile:path.join(root,'current-auto-rates.json'),fetchFallback:fetchSavedNavy});
 const caDirect=createCaDirectService({cacheFile:path.join(root,'ca-lender-reference.json'),fetchFallback:fetchSavedGolden});
+const credit=createCreditService({directory:new URL('./public/',import.meta.url)});
 let taxWindowStarted=Date.now(),taxRequests=0,taxPending=0;
 rates.refresh();
 caDirect.refresh();
-setInterval(()=>{rates.refresh();caDirect.refresh();},15*60*1000).unref();
+credit.refresh();
+setInterval(()=>{rates.refresh();caDirect.refresh();credit.refresh();},15*60*1000).unref();
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 http.createServer(async (req, res) => {
   res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    if(pathname==='/api/credit-rates'){
+      if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'}).end();return;}
+      res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}).end(JSON.stringify(await credit.get()));return;
+    }
     if(pathname==='/api/ca-lender-reference'){
       if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'}).end();return;}
       res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}).end(JSON.stringify(await caDirect.get()));return;
