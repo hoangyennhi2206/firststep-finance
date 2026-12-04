@@ -1,5 +1,5 @@
 import { validateBuyerProfile, creditEstimate, publishedBenchmark } from './buyer-model.mjs';
-import { RATE_DATA, extraPaymentPlan } from './auto-model.mjs';
+import { RATE_DATA, acceptCreditSnapshot, extraPaymentPlan } from './auto-model.mjs';
 import { CURRENT_SOURCE } from './current-reference.mjs';
 import { incomePaymentContext } from './income-context.mjs';
 import { rateImpact } from './rate-impact.mjs';
@@ -10,7 +10,9 @@ import {setupCalifornia} from './california-experience.mjs';
 import {carRunningCosts,monthlyCarBudget} from './monthly-car-budget.mjs';
 import {createComparisonReport} from './comparison-report.mjs';
 import {setupContact} from './contact.mjs';
-import {RATE_EVIDENCE,rateKindLabel} from './rate-evidence.mjs';
+import {RATE_EVIDENCE,rateKindLabel,renderRateEvidence} from './rate-evidence.mjs';
+
+import {creditCheckMessage} from './credit-reference.mjs';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
@@ -154,7 +156,7 @@ function rowsHTML(rows,c,highlight=false){return rows.map(row=>`<tr class="${row
 function sourceHTML(s){
   if(s.basis==='quote')return `<span class="source-type">Your written offer</span><strong>${esc(s.name)}</strong>${s.channel==='dealer'?'Dealer-arranged':'Direct lender'} · quote dated ${esc(s.quoteDate||'not supplied')}. Note rate and loan fees entered by you, not independently verified.${s.disclosedAPR==null?'':` Disclosed APR: ${percent(s.disclosedAPR)} (not used again in payment math).`}`;
   const r=s.reference;
-  if(s.basis==='credit')return `<span class="source-type">Credit-score loan-rate average</span><strong>Industry report · ${RATE_DATA.source} · ${RATE_DATA.period}</strong>${esc(r.scoreRange)} · ${RATE_DATA.scoreModel}. Reported average loan rate; not a California/channel-calibrated prediction.${category==='refinance'?' Used-car purchase data is a refinance proxy.':''} <a href="${r.url}" target="_blank" rel="noopener noreferrer">Report ↗</a> · <a href="${RATE_EVIDENCE.credit}" target="_blank" rel="noopener noreferrer">CFPB guide ↗</a>`;
+  if(s.basis==='credit')return `<span class="source-type">Credit-score loan-rate average</span><strong>Industry report · ${esc(r.source)} · ${esc(r.period)}</strong>${esc(r.scoreRange)} · ${esc(r.scoreModel)}. Reported average loan rate; not a California/channel-calibrated prediction.${category==='refinance'?' Used-car purchase data is a refinance proxy.':''} <a href="${r.url}" target="_blank" rel="noopener noreferrer">Report ↗</a> · <a href="${RATE_EVIDENCE.credit}" target="_blank" rel="noopener noreferrer">CFPB guide ↗</a>`;
   return `<span class="source-type">Advertised APR what-if</span><strong>${CURRENT_SOURCE.name}</strong>Direct application · ${r.termMin}–${r.termMax} month band. Effective ${date(r.asOf)}; checked ${stamp(r.checkedAt)}. Excellent credit and eligible membership required.${r.status==='stale'?' Saved data.':''} <a href="${r.url}" target="_blank" rel="noopener noreferrer">Lender source ↗</a> · <a href="${RATE_EVIDENCE.advertised}" target="_blank" rel="noopener noreferrer">CFPB guide ↗</a>`;
 }
 function renderResults(){
@@ -311,5 +313,17 @@ async function loadRates(){
   catch{feed={...feed,lastError:'Current rate service unavailable.'};}
   finally{loading=false;$('#hero-rate-status').textContent=feed?.snapshot?'Lender reference checked '+stamp(feed.snapshot.checkedAt):'Daily lender reference temporarily unavailable.';if(step===2&&validateProfile(false))renderRateCards();}
 }
+async function loadCreditRates(){
+  try{
+    const response=await fetch('/api/credit-rates',{cache:'no-store',signal:AbortSignal.timeout(18000)});
+    if(!response.ok)throw Error('Report service unavailable');const next=await response.json();
+    if(!next.snapshot)throw Error('No verified report');
+    const changed=acceptCreditSnapshot(next.snapshot);
+    if(changed&&comparison?.scenarios.some(s=>s.basis==='credit'))invalidate();
+    $('#credit-update-status').textContent=next.lastError||creditCheckMessage(next.status);
+    $('#rate-source-guide .details-content').outerHTML=renderRateEvidence();
+    if(step===2&&validateProfile(false))renderRateCards();
+  }catch{$('#credit-update-status').textContent='Report check unavailable. Last verified averages retained.';}
+}
 setupContact();
-$('#year').textContent=new Date().getFullYear();configureCategory();activateStep(1,false);loadRates();setInterval(loadRates,3600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadRates();});
+$('#year').textContent=new Date().getFullYear();configureCategory();activateStep(1,false);loadRates();loadCreditRates();setInterval(()=>{loadRates();loadCreditRates();},3600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadRates();loadCreditRates();}});

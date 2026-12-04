@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "period": "Q3 2026",
+  "source": "Experian",
+  "scoreModel": "VantageScore 4.0",
+  "sourceType": "Industry report",
+  "rateMeasure": "Reported average loan rate",
+  "governmentSource": false,
+  "url": "https://www.experian.com/content/dam/noindex/na/us/automotive/finance-trends/2026/experian-safm-q3-2026.pdf#page=46",
+  "discoveryUrl": "https://www.experian.com/automotive/auto-credit-webinar-form",
+  "pages": {
+    "tiers": 46,
+    "average": 33,
+    "scoreGroups": 3
+  },
+  "verified": "December 4, 2026",
+  "validatedAt": "2026-12-04T21:52:07.004Z",
+  "reportSha256": "285f4dc314cd97d4225d3ee462ac6ba0244f0aeaa43edba5601a964f3b81953d",
+  "extractionMethod": "pdf-chart-dual-ocr-v1",
+  "average": {
+    "new": 6.36,
+    "used": 11.16
+  },
+  "tiers": {
+    "excellent": {
+      "label": "781–850",
+      "new": 4.37,
+      "used": 6.36
+    },
+    "good": {
+      "label": "661–780",
+      "new": 6.2,
+      "used": 8.85
+    },
+    "fair": {
+      "label": "601–660",
+      "new": 9.87,
+      "used": 13.95
+    },
+    "rebuilding": {
+      "label": "501–600",
+      "new": 13.69,
+      "used": 19.04
+    },
+    "lower": {
+      "label": "300–500",
+      "new": 16.31,
+      "used": 21.54
+    }
+  }
+}

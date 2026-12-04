@@ -91,7 +91,7 @@ export function checkCaQuote(forecast,q,now=new Date()){
 export const quoteKey=r=>JSON.stringify([r.forecast?.method,r.lender.trim().toLowerCase(),r.date,r.channel,r.category,r.principal,r.months,r.monthly,r.noteRate,r.apr,r.fees]);
 export function summarizeCaQuotes(records,forecast){
   const unique=[...new Map(records.map(r=>[quoteKey(r),r])).values()];
-  const group=unique.filter(r=>r.forecast.method===forecast?.method&&r.forecast.channel===forecast?.channel&&r.forecast.category===forecast?.category&&r.forecast.months===forecast?.months&&r.forecast.creditTier===forecast?.creditTier),matched=group.filter(r=>r.matched),rates=matched.filter(r=>r.aprGap!=null);
+  const group=unique.filter(r=>r.forecast.method===forecast?.method&&r.forecast.channel===forecast?.channel&&r.forecast.category===forecast?.category&&r.forecast.months===forecast?.months&&r.forecast.creditTier===forecast?.creditTier&&r.forecast.referencePeriod===forecast?.referencePeriod),matched=group.filter(r=>r.matched),rates=matched.filter(r=>r.aprGap!=null);
   const avg=(items,get)=>items.length?caMoney(items.reduce((n,r)=>n+get(r),0)/items.length):null;
   return {total:group.length,matched:matched.length,excluded:group.length-matched.length,aprCount:rates.length,aprMae:avg(rates,r=>Math.abs(r.aprGap)),aprBias:avg(rates,r=>r.aprGap),paymentMae:avg(matched,r=>Math.abs(r.paymentGap)),independentlyValidated:false};
 }

@@ -1,8 +1,9 @@
 import { calculateLoan, purchasePrincipal, evaluateScenario, evaluateRefinance } from './calculator.mjs';
 import { samePaymentPlan } from './decision-math.mjs';
 import { currentReference } from './current-reference.mjs';
+import {validateCreditSnapshot,quarterNumber} from './credit-reference.mjs';
 
-export const RATE_DATA = Object.freeze({
+export let RATE_DATA = Object.freeze({
   period: 'Q3 2026', published: 'December 3, 2026', verified: 'December 4, 2026',
   source: 'Experian', scoreModel: 'VantageScore 4.0',
   url: 'https://www.experian.com/content/dam/noindex/na/us/automotive/finance-trends/2026/experian-safm-q3-2026.pdf#page=46',
@@ -17,6 +18,12 @@ export const RATE_DATA = Object.freeze({
     lower: { label: '300–500', new: 16.31, used: 21.54 }
   }
 });
+export function acceptCreditSnapshot(input,now=new Date()){
+  const next=validateCreditSnapshot(input,{now,previous:RATE_DATA.schemaVersion?RATE_DATA:null});
+  if(quarterNumber(next.period)<quarterNumber(RATE_DATA.period))throw Error('Older report rejected.');
+  const changed=JSON.stringify([next.period,next.average,next.tiers])!==JSON.stringify([RATE_DATA.period,RATE_DATA.average,RATE_DATA.tiers]);
+  Object.values(next.tiers).forEach(Object.freeze);Object.freeze(next.tiers);Object.freeze(next.average);Object.freeze(next.pages);RATE_DATA=Object.freeze(next);return changed;
+}
 
 export function referenceRate(credit, category) {
   if (!['new', 'used', 'refinance'].includes(category)) throw new RangeError('Choose a loan category.');
