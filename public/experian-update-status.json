@@ -1,8 +1,9 @@
 {
   "schemaVersion": 1,
-  "checkedAt": "2026-12-04T21:52:07.004Z",
-  "outcome": "updated",
+  "checkedAt": "2026-12-04T21:59:19.954Z",
+  "outcome": "review-needed",
   "period": "Q3 2026",
+  "candidatePeriod": "Q3 2026",
   "validatedAt": "2026-12-04T21:52:07.004Z",
-  "message": "Official PDF, score groups, and all twelve rates validated."
+  "message": "Official report download or validation failed. Last verified averages retained."
 }
