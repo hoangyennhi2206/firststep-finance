@@ -8,6 +8,7 @@ import { setupVehicleFields } from './vehicle-fields.mjs';
 import {buildCaliforniaComparison as buildBuyerComparison} from './california-model.mjs';
 import {setupCalifornia} from './california-experience.mjs';
 import {carRunningCosts,monthlyCarBudget} from './monthly-car-budget.mjs';
+import {createComparisonReport} from './comparison-report.mjs';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
@@ -26,7 +27,7 @@ let caExperience=null;
 
 const vehicleFields=setupVehicleFields(()=>category);
 $('#offer-inputs').innerHTML=[0,1].map(i=>`<section class="offer-card" id="offer-card-${i}"><h4>Offer ${i+1}</h4><div class="field"><label for="quote-channel-${i}">Application channel on the offer</label><select id="quote-channel-${i}" required><option value="">Choose the actual channel</option><option value="direct">Direct lender</option><option value="dealer">Dealer-arranged</option></select><small>Use the source of this written offer. Retail and dealer pricing may differ.</small></div><div class="field"><label for="quote-date-${i}">Date of the written offer</label><input id="quote-date-${i}" type="date" max="${new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}" required><small>Old quotes can be compared as past offers; confirm current pricing before applying.</small></div><div class="field"><label for="quote-label-${i}">Lender or offer label <span class="optional">optional</span></label><input id="quote-label-${i}" type="text" maxlength="40" placeholder="e.g. My bank or dealer"><small>A label for your comparison, not a verified lender listing.</small></div><div class="field"><label for="quote-term-${i}">Term on this offer</label><select id="quote-term-${i}" required><option value="">Select the quoted term</option>${[36,48,60,72].map(t=>`<option value="${t}">${t} months</option>`).join('')}</select><small>Use the repayment length written on the quote.</small></div><div class="field"><label for="rate-${i}">Interest rate <span class="optional">not APR</span></label><span class="money-input suffix"><input id="rate-${i}" type="number" min="0" max="100" step="0.01" required placeholder="From written quote"><span>%</span></span><small>The note rate calculates interest on the loan balance.</small></div><div class="field"><label for="fees-${i}">Total lender loan fees</label><span class="money-input"><span>$</span><input id="fees-${i}" type="number" min="0" max="100000" step="0.01" required placeholder="Enter 0 only if confirmed"></span><small>Lender origination or processing charges. Exclude interest and charges already in the out-the-door price.</small></div><label class="check-label"><input id="finance-${i}" type="checkbox"> Add these loan fees to the balance</label><details class="form-details"><summary>APR &amp; disclosed buy rate <span class="optional">optional</span><span class="expand-mark" aria-hidden="true">+</span></summary><div class="details-content"><div class="field"><label for="quote-apr-${i}">Disclosed APR</label><span class="money-input suffix"><input id="quote-apr-${i}" type="number" min="0" max="100" step="0.01" placeholder="If on your quote"><span>%</span></span><small>Shown for context. Payments use the note rate and fees above to avoid counting charges twice.</small></div><div class="field"><label for="buy-${i}">Dealer’s disclosed buy rate</label><span class="money-input suffix"><input id="buy-${i}" type="number" min="0" max="100" step="0.01" placeholder="Only if disclosed"><span>%</span></span><small>Never inferred from your score or income. Your contract rate may be different.</small></div></div></details></section>`).join('');
-caExperience=setupCalifornia({getCategory:()=>category,getComparison:()=>comparison,isDirty:()=>dirty,onDirty:()=>invalidate(),onPrice:total=>{$('#price').value=total.toFixed(2);vehicleFields.sync();updateAmount();invalidate();}});
+caExperience=setupCalifornia({getCategory:()=>category,getComparison:()=>comparison,isDirty:()=>dirty,onDirty:()=>{invalidate();if(step===2)renderRateSelection();},onPrice:total=>{$('#price').value=total.toFixed(2);vehicleFields.sync();updateAmount();invalidate();}});
 const storedFields=()=>$$('#buyer-form input:not([type=radio]):not([data-ui-only]),#buyer-form select:not([data-ui-only]),#budget-form input,#budget-form select,#rate-increase,#extra-payment');
 const capture=()=>Object.fromEntries(storedFields().map(e=>[e.id,e.type==='checkbox'?e.checked:e.value]));
 const defaults=capture();
@@ -86,7 +87,7 @@ function setCategory(next){
   example=saved?.example??true;budgetSubmitted=saved?.budgetSubmitted??false;comparison=null;dirty=false;$('#results').hidden=true;
   $('#budget-results').innerHTML='';
   caExperience.restore(saved?.ca||null);configureCategory();clearErrors();activateStep(1,false);
-  $('#profile-intro').textContent=saved?'Your entries are kept for this category. Add any vehicle details you have.':category==='new'?'Example loan amounts are filled in. Make them yours.':'Example loan amounts are filled in. Add the vehicle’s mileage to continue.';
+  $('#budget-overview').hidden=true;$('#profile-intro').textContent=saved?'Your entries are kept for this category. Add any vehicle details you have.':category==='new'?'Example loan amounts are filled in. Make them yours.':'Example loan amounts are filled in. Add the vehicle’s mileage to continue.';
 }
 function updateMode(){
   const mode=checked('comparison-mode');$('#term-controls').hidden=mode!=='terms';$('#offer-inputs').hidden=mode==='terms';$('#offer-intro').hidden=mode==='terms';
@@ -98,8 +99,16 @@ function updateMode(){
 function invalidate(){
   caExperience?.onInvalidate();
   example=false;if(!comparison)return;dirty=true;$('#stale-banner').hidden=false;
-  $('#download-csv').disabled=true;$('#math-option').disabled=true;$('#rate-increase').disabled=true;$('#extra-payment').disabled=true;$('#check-budget').disabled=true;
+  $('#download-csv').disabled=true;$('#print-comparison').disabled=true;$('#budget-overview').hidden=true;$('#math-option').disabled=true;$('#rate-increase').disabled=true;$('#extra-payment').disabled=true;$('#check-budget').disabled=true;
   $$('[data-tool]').forEach(b=>b.disabled=true);$('#income-context').hidden=true;
+}
+function renderRateSelection(){
+  const p=readProfile(),daily=checked('estimate-basis')==='daily',ref=creditEstimate(p),live=publishedBenchmark(p,p.term,feed?.snapshot);
+  $('.estimate-card').classList.toggle('is-selected',!daily);$('.lender-card').classList.toggle('is-selected',daily);
+  caExperience?.configure();
+  $('#selected-rate-note').innerHTML=daily
+    ?'<strong>'+(!live.available?'No matching current lender reference':p.navyMembership!=='yes'?'Confirm membership to use this reference':'Your comparison uses '+percent(live.rate)+' APR · Advertised lender minimum')+'</strong>'+(p.navyMembership!=='yes'?'Choose your membership status in the card above. ':esc(live.reason||'Navy Federal direct application only. Excellent credit and vehicle rules apply.'))+(live.status==='stale'?' Saved data; today’s check has not succeeded.':'')
+    :'<strong>Your comparison uses approximately '+percent(ref.rate)+' APR</strong>Historical national credit-score context · '+esc(RATE_DATA.source)+' '+esc(RATE_DATA.period)+'. This is a planning reference, not your personal offer.';
 }
 function renderRateCards(){
   const p=readProfile(),ref=creditEstimate(p),principal=validateBuyerProfile(p);
@@ -112,9 +121,13 @@ function renderRateCards(){
   else{$('#lender-rate').textContent=loading?'Checking rates…':'No matching benchmark';$('#lender-source').textContent=live.reason;$('#lender-classification').innerHTML=`<a href="${CURRENT_SOURCE.url}" target="_blank" rel="noopener noreferrer">Check the lender’s published rules ↗</a>`;}
   const items=[['Credit history',`${p.credit==='unknown'?'All-score':ref.scoreRange} ${RATE_DATA.period} average used for the credit-based estimate. The lender may use another score model.`],['Vehicle & mileage',`${p.year?p.year+' model year. ':''}${p.mileage!=null?p.mileage.toLocaleString('en-US')+' miles. ':''}These details help check the lender’s published vehicle class; no guessed mileage premium is added.`],['Term & amount',`${money(principal)} before new loan fees, over ${p.term} months. Terms change the payment and may change an advertised lender minimum.`],['Income & vehicle value','Used for descriptive payment-to-income and borrowing-to-value context. Public data does not provide a validated APR adjustment for these personal factors.']];
   caExperience.configure();
+  renderRateSelection();
   $('#rate-factors').innerHTML=items.map(([title,text])=>`<div class="factor-item"><strong>${title}</strong><span>${esc(text)}</span></div>`).join('');
 }
 function validateOffers(){
+  if(checked('comparison-mode')!=='offers'&&checked('estimate-basis')==='daily'&&$('#ca-navy-member').value!=='yes'){
+    activateStep(2,false);renderRateCards();showError($('#ca-navy-member'),'Confirm Navy Federal membership eligibility, or choose the historical planning reference.');return false;
+  }
   [0,1].forEach(i=>$('#quote-date-'+i).max=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
   const mode=checked('comparison-mode');
   if(mode==='terms'){
@@ -129,7 +142,7 @@ function compare(scroll=true){
   try{
     comparison=buildBuyerComparison({profile:readProfile(),mode:checked('comparison-mode'),estimateBasis:checked('estimate-basis'),snapshot:feed?.snapshot,secondTerm:n('term-1'),quotes:readQuotes(),horizon:n('horizon')});
     dirty=false;$('#results').hidden=false;$('#stale-banner').hidden=true;$('#form-error').hidden=true;
-    ['download-csv','math-option','rate-increase','extra-payment','check-budget'].forEach(id=>$('#'+id).disabled=false);$$('[data-tool]').forEach(b=>b.disabled=false);
+    ['download-csv','print-comparison','math-option','rate-increase','extra-payment','check-budget'].forEach(id=>$('#'+id).disabled=false);$$('[data-tool]').forEach(b=>b.disabled=false);
     renderResults();if(scroll){$('#results-title').focus({preventScroll:true});$('#results').scrollIntoView({behavior:'smooth',block:'start'});}
     $('#app-status').textContent='Comparison ready. Two options with payments, balances, and total interest.';
   }catch(e){showError(null,e.message);}
@@ -146,6 +159,7 @@ function renderResults(){
   const c=comparison;
   $('#result-eyebrow').textContent=example?'AN EXAMPLE COMPARISON':'YOUR COMPARISON';
   $('#result-context').textContent=`${categoryNames[c.profile.category]}${c.profile.vehicleName?' · '+c.profile.vehicleName:''} · ${money(c.basePrincipal)} before new loan fees.`;
+  $('#comparison-snapshot').innerHTML=c.scenarios.map((s,i)=>`<article class="snapshot-card ${c.lowestCost[i]?'best-column':''}"><span>${esc(s.name)}</span><strong>${money(s.payment)} <small>/ month</small></strong><p>${s.months} months · ${s.basis==='quote'?'':'≈ '}${percent(s.annualRate)} ${s.basis==='quote'?'note rate':'APR reference'}</p><p><b>${money(s.totalInterest)}</b> total interest</p></article>`).join('');
   $('#result-sources').innerHTML=c.scenarios.map(s=>`<div class="source-chip">${sourceHTML(s)}</div>`).join('');
   $('#refinance-summary').hidden=!c.refinance;
   if(c.refinance)$('#refinance-summary').innerHTML=`Keeping your current loan: approximately <strong>${money(c.current.payment)} / month</strong>, ${c.profile.remaining} payments left, and <strong>${money(c.current.totalInterest)} remaining interest</strong>. New refinance fees can reduce savings.`;
@@ -163,7 +177,7 @@ function renderResults(){
   $('#table-footnote').textContent='Loan payments include principal and modeled interest, including any financed loan fees. They exclude down payment, upfront loan fees, and car running costs. APR-based estimates are approximate; unknown fees are not added separately. Full precision is used before display rounding.';
   const winners=c.scenarios.filter((s,i)=>c.lowestCost[i]);const cheapest=winners.map(s=>s.name).join(' and ');
   const a=c.scenarios[0],b=c.scenarios[1],difference=Math.abs(a.payment-b.payment);
-  $('#result-takeaway').innerHTML=`<strong>${winners.length===2?'Modeled borrowing costs match.':esc(cheapest)+' has the lowest modeled interest-plus-loan-fee cost.'}</strong> ${difference<0.005?'Monthly payments match.':esc(a.payment<b.payment?a.name:b.name)+' has a '+money(difference)+' lower monthly payment.'}${c.scenarios.some(s=>!s.feesKnown)?' Unknown loan fees may change the comparison.':''}`;
+  $('#result-takeaway').innerHTML=`<strong>${winners.length===2?'Modeled borrowing costs match.':esc(cheapest)+' has the lowest modeled interest-plus-loan-fee cost.'}</strong> ${difference<0.005?'Monthly payments match.':esc(a.payment<b.payment?a.name:b.name)+' has a '+money(difference)+' lower monthly payment.'}${Math.abs(a.totalInterest-b.totalInterest)<0.005?' Total interest matches.':' '+esc(a.totalInterest<b.totalInterest?a.name:b.name)+' has '+money(Math.abs(a.totalInterest-b.totalInterest))+' less modeled interest.'}${c.scenarios.some(s=>!s.feesKnown)?' Unknown loan fees may change the comparison.':''}`;
   renderDetails();renderMath();renderContext();renderImpact();renderExtra();renderBudget();caExperience.afterComparison(c);
 }
 function renderDetails(){
@@ -189,7 +203,7 @@ function renderMath(){
 }
 function syncFromBudget(){$('#credit-income').value=$('#gross').value;$('#credit-debt').value=$('#debt').value;}
 function syncInput(id){const pairs={'credit-income':'gross','credit-debt':'debt',gross:'credit-income',debt:'credit-debt'};if(pairs[id])$('#'+pairs[id]).value=$('#'+id).value;}
-function invalidateBudget(){budgetSubmitted=false;$('#budget-results').innerHTML='<p class="budget-prompt">Check my budget to update your results.</p>';$('#budget-error').hidden=true;}
+function invalidateBudget(){$('#budget-overview').hidden=true;budgetSubmitted=false;$('#budget-results').innerHTML='<p class="budget-prompt">Check my budget to update your results.</p>';$('#budget-error').hidden=true;}
 function renderContext(){
   $('#income-context').hidden=true;$('#context-error').hidden=true;
   const invalid=$$('[data-context],#vehicle-value').find(e=>!e.checkValidity());
@@ -233,13 +247,14 @@ function validateBudget(report=false){
 }
 function renderBudget(){
   $('#budget-results').tabIndex=-1;
-  if(!comparison||dirty||!budgetSubmitted||!validateBudget()){$('#budget-results').innerHTML='';return;}
+  if(!comparison||dirty||!budgetSubmitted||!validateBudget()){$('#budget-results').innerHTML='';$('#budget-overview').hidden=true;return;}
   const profile=budgetProfile(),includeExtra=$('#budget-include-extra').checked,contexts=comparison.scenarios.map(s=>monthlyCarBudget(profile,s,{extra:n('extra-payment'),includeExtra}));
+  $('#budget-overview').innerHTML=contexts.map((ctx,i)=>`<article><strong>${esc(comparison.scenarios[i].name)}</strong><span>Loan payment: ${money(ctx.regularPayment)} / month</span><span>Full car budget: ${money(ctx.totalCarCost)} / month</span><span class="${ctx.remaining<0?'budget-shortfall':''}">${ctx.remaining<0?'Shortfall':'Money left after all entered costs'}: ${money(Math.abs(ctx.remaining))} / month</span></article>`).join('');$('#budget-overview').hidden=false;
   $('#budget-results').innerHTML=`<p class="budget-included">Monthly car budget = loan payment + running costs${includeExtra?' + your selected extra principal payment':''}. ${includeExtra?'Extra payments are included.':'Extra payments are excluded.'}</p><div class="tool-results">${contexts.map((ctx,i)=>`<article class="tool-result budget-card ${ctx.remaining<0?'shortfall':''}"><span>${esc(comparison.scenarios[i].name)}</span><p class="budget-metric-label">Total monthly car budget</p><strong>${money(ctx.totalCarCost)}</strong><small>${ctx.shareOfTakeHome.toFixed(1)}% of your take-home income · a budget share, not an approval score</small><dl class="budget-breakdown"><div><dt>Regular loan payment</dt><dd>${money(ctx.regularPayment)}</dd></div><div><dt>Car running costs & reserves</dt><dd>${money(ctx.running)}</dd></div>${includeExtra?`<div><dt>Extra loan principal</dt><dd>${money(ctx.extraPayment)}</dd></div>`:''}</dl><div class="budget-left"><span>${ctx.remaining<0?'Monthly shortfall after all entered costs':'Money left after all entered costs'}</span><strong>${money(Math.abs(ctx.remaining))}</strong><span>After this car budget, other debts, living costs, and savings.</span></div></article>`).join('')}</div><details class="budget-receipt"><summary>Show every part of my monthly calculation</summary><dl class="receipt-costs">${contexts[0].lines.map(l=>`<div><dt>${esc(l.label)}${l.key==='registration'?' · annual amount ÷ 12':''}</dt><dd>${money(l.monthly)} / month</dd></div>`).join('')}</dl><ul>${contexts.map((ctx,i)=>`<li><strong>${esc(comparison.scenarios[i].name)}:</strong> ${money(profile.takehome)} take-home − ${money(profile.debt)} other debt − ${money(profile.living)} living costs & savings − ${money(ctx.regularPayment)} regular loan payment − ${money(ctx.running)} running costs${includeExtra?' − '+money(ctx.extraPayment)+' extra principal':''} = <strong>${money(ctx.remaining)}</strong> left per month.</li>`).join('')}</ul><p>Each cash amount is rounded to cents. These are monthly cash costs and reserves while the loan is outstanding. Depreciation, resale value, and unentered expenses are excluded. A down payment or upfront fee is not spread into this monthly budget; financed fees already affect the loan payment. This is a planning illustration, not an affordability or approval decision.</p></details>`;
 }
 function closeTool(focus=false){const previous=activeTool;activeTool=null;for(const name of toolNames){$('#'+name+'-panel').hidden=true;$('#tool-'+name).setAttribute('aria-expanded','false');$('#tool-'+name+' [data-tool-symbol]').textContent='+';}if(focus&&previous)$('#tool-'+previous).focus();}
 function openTool(name){if(!comparison||dirty||step!==3)return;if(activeTool===name){closeTool();return;}closeTool();activeTool=name;$('#'+name+'-panel').hidden=false;$('#tool-'+name).setAttribute('aria-expanded','true');$('#tool-'+name+' [data-tool-symbol]').textContent='×';$('#'+name+'-title').focus({preventScroll:true});$('#'+name+'-panel').scrollIntoView({behavior:'smooth',block:'nearest'});}
-function resetCategory(){drafts.delete(category);apply(defaults);caExperience.restore(null);setChoice('comparison-mode','terms');setChoice('estimate-basis','credit');comparison=null;dirty=false;example=true;budgetSubmitted=false;$('#results').hidden=true;$$('#buyer-form details,#budget-form details').forEach(e=>e.open=false);configureCategory();clearErrors();activateStep(1,false);$('#profile-intro').textContent='Reset to example amounts. Your other categories are unchanged.';$('#budget-results').innerHTML='';$('#app-status').textContent='This category has been reset.';}
+function resetCategory(){$('#budget-overview').hidden=true;drafts.delete(category);apply(defaults);caExperience.restore(null);setChoice('comparison-mode','terms');setChoice('estimate-basis','credit');comparison=null;dirty=false;example=true;budgetSubmitted=false;$('#results').hidden=true;$$('#buyer-form details,#budget-form details').forEach(e=>e.open=false);configureCategory();clearErrors();activateStep(1,false);$('#profile-intro').textContent='Reset to example amounts. Your other categories are unchanged.';$('#budget-results').innerHTML='';$('#app-status').textContent='This category has been reset.';}
 
 function csvCell(value){let text=typeof value==='number'?value.toFixed(2):String(value??'');if(typeof value==='string'&&/^[=+@\-\t\r]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"';}
 function downloadComparison(){
@@ -265,10 +280,16 @@ $('#choose-comparison').addEventListener('click',()=>{goStep(3);if(step===3&&che
 $('#buyer-form').addEventListener('submit',event=>{event.preventDefault();if(step===1)goStep(2);else if(step===2){goStep(3);if(step===3&&checked('comparison-mode')==='terms')compare(false);}else compare();});
 $('#buyer-form').addEventListener('input',event=>{const target=event.target;if(target.closest('#ca-quote-check'))return;target.setCustomValidity?.('');target.removeAttribute('aria-invalid');if(target.hasAttribute('data-context')){syncInput(target.id);invalidateBudget();renderContext();return;}if(target.id==='vehicle-value'){renderContext();return;}$('#form-error').hidden=true;updateAmount();invalidate();});
 $('#loan-term').addEventListener('change',()=>{if(n('term-1')===n('loan-term'))$('#term-1').value=n('loan-term')===36?'60':'36';updateAmount();});
-$$('input[name=estimate-basis]').forEach(e=>e.addEventListener('change',()=>{invalidate();}));
+$$('input[name=estimate-basis]').forEach(e=>e.addEventListener('change',()=>{invalidate();renderRateSelection();}));
 $$('input[name=comparison-mode]').forEach(e=>e.addEventListener('change',()=>{updateMode();comparison=null;dirty=false;$('#results').hidden=true;closeTool();$('#form-error').hidden=true;}));
 $('#horizon').addEventListener('change',()=>{if(comparison){dirty=false;compare(false);}});
 $('#math-option').addEventListener('change',renderMath);
+$('#print-comparison').addEventListener('click',()=>{
+  if(!comparison||dirty)return;
+  $('#print-report').innerHTML=createComparisonReport(comparison);document.body.classList.add('printing-comparison');
+  window.print();
+});
+window.addEventListener('afterprint',()=>{document.body.classList.remove('printing-comparison');$('#print-report').innerHTML='';});
 $('#reset-category').addEventListener('click',resetCategory);$('#download-csv').addEventListener('click',downloadComparison);
 $$('[data-tool]').forEach(b=>b.addEventListener('click',()=>openTool(b.dataset.tool)));$$('[data-close-tool]').forEach(b=>b.addEventListener('click',()=>closeTool(true)));
 $('#rate-increase').addEventListener('change',renderImpact);$('#extra-payment').addEventListener('input',renderExtra);
