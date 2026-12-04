@@ -21,7 +21,7 @@ test('only the requested loan terms are supported',()=>{
  assert.throws(()=>buildBuyerComparison({profile:profile(),mode:'terms',secondTerm:60}),RangeError);
 });
 test('credit-tier estimate uses published category data and no private-income adders',()=>{
- const p=profile();assert.equal(creditEstimate(p).rate,6.15);assert.equal(creditEstimate({...p,category:'used'}).rate,8.81);
+ const p=profile();assert.equal(creditEstimate(p).rate,6.20);assert.equal(creditEstimate({...p,category:'used'}).rate,8.85);
  const first=buildBuyerComparison({profile:p,mode:'terms',secondTerm:36});
  const second=buildBuyerComparison({profile:{...p,gross:1000,debt:900,vehicleValue:10000},mode:'terms',secondTerm:36});
  assert.deepEqual(first.scenarios.map(s=>s.annualRate),second.scenarios.map(s=>s.annualRate));assert.ok(first.scenarios.every(s=>s.buyRate===null&&!s.feesKnown));
@@ -32,7 +32,7 @@ test('principal, monthly payment, full-term payments, and interest reconcile',()
 });
 test('estimate versus an offer uses the offer term for both columns',()=>{
  const c=buildBuyerComparison({profile:profile({term:60}),mode:'estimate-offer',quotes:[null,quote({months:48})]});
- assert.deepEqual(c.scenarios.map(s=>s.months),[48,48]);assert.deepEqual(c.scenarios.map(s=>s.annualRate),[6.15,7]);assert.equal(c.scenarios[1].name,'Your lender offer');
+ assert.deepEqual(c.scenarios.map(s=>s.months),[48,48]);assert.deepEqual(c.scenarios.map(s=>s.annualRate),[6.20,7]);assert.equal(c.scenarios[1].name,'Your lender offer');
 });
 test('two offers preserve their actual independent terms and zero-rate quotes',()=>{
  const c=buildBuyerComparison({profile:profile(),mode:'offers',quotes:[quote({months:36,rate:0,fees:0}),quote({months:72,rate:8,fees:500})]});

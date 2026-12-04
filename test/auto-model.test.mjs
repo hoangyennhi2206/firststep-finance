@@ -7,16 +7,16 @@ const base = changes => ({ category:'new', mode:'estimate', credit:'good', price
   options:[48,60,72].map(months=>({months,rate:7,fees:500,buyRate:5,financeFees:false})), ...changes });
 
 test('credit references reproduce the published new/used tier values and retain refinance provenance',()=>{
-  assert.equal(referenceRate('excellent','new').rate,4.41);
-  assert.equal(referenceRate('lower','used').rate,21.62);
+  assert.equal(referenceRate('excellent','new').rate,4.37);
+  assert.equal(referenceRate('lower','used').rate,21.54);
   assert.equal(referenceRate('unknown','new').rate,RATE_DATA.average.new);
-  assert.equal(referenceRate('fair','refinance').rate,13.93);
+  assert.equal(referenceRate('fair','refinance').rate,13.95);
   assert.equal(referenceRate('fair','refinance').refinanceProxy,true);
   assert.throws(()=>referenceRate('made-up','new'),RangeError);
 });
 test('estimate mode never invents buy rates or stacks separate fees on its APR proxy',()=>{
   const c=buildAutoComparison(base());
-  for(const s of c.scenarios){assert.equal(s.annualRate,6.15);assert.equal(s.fees,0);assert.equal(s.buyRate,null);assert.equal(s.markup,null);assert.equal(s.feesKnown,false);}
+  for(const s of c.scenarios){assert.equal(s.annualRate,6.20);assert.equal(s.fees,0);assert.equal(s.buyRate,null);assert.equal(s.markup,null);assert.equal(s.feesKnown,false);}
 });
 test('a shorter term costs less but requires a larger payment at the same reference rate',()=>{
   const c=buildAutoComparison(base());

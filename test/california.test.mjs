@@ -53,7 +53,7 @@ test('direct retail minima are not assigned to dealer financing or unconfirmed m
   assert.doesNotThrow(()=>validateCaPricing({state:'CA',channel:'dealer',basis:'credit'}));
   assert.throws(()=>buildCaliforniaComparison({profile:{state:'NV'}}),/California/);
 });
-const forecast={capturedAt:'2026-12-02T19:00:00Z',channel:'direct',category:'new',method:'credit',principal:30000,months:60,apr:6,payment:calculateLoan(30000,6,60).payment,otd:33000};
+const forecast={capturedAt:'2026-12-02T19:00:00Z',channel:'direct',category:'new',method:'daily',rateMeasure:'apr',principal:30000,months:60,apr:6,payment:calculateLoan(30000,6,60).payment,otd:33000};
 const quote=(extra={})=>({lender:'Anonymous bank A',date:'2026-12-01',state:'CA',channel:'direct',category:'new',principal:30000,months:60,monthly:calculateLoan(30000,7,60).payment,noteRate:7,apr:7.25,fees:0,sameVehicle:true,otd:33300,...extra});
 test('recent matched written offers produce observed payment, APR, and purchase-total gaps',()=>{
   const r=checkCaQuote(forecast,quote(),now);assert.equal(r.matched,true);assert.equal(r.aprGap,1.25);assert.equal(r.otdGap,300);assert.ok(r.paymentGap>0);assert.equal(r.forecast.apr,6);
@@ -71,7 +71,7 @@ test('old, future, and nonstandard-payment quotes are handled explicitly',()=>{
   assert.throws(()=>checkCaQuote(forecast,quote({fees:null}),now),/fees/);
 });
 test('quote summaries deduplicate observations, separate method/channel cohorts, and make no accuracy claim',()=>{
-  const a=checkCaQuote(forecast,quote(),now),b=checkCaQuote({...forecast,channel:'dealer'},quote({lender:'Dealer B',channel:'dealer'}),now),c=checkCaQuote({...forecast,method:'daily'},quote({lender:'Bank C'}),now);
+  const a=checkCaQuote(forecast,quote(),now),b=checkCaQuote({...forecast,channel:'dealer'},quote({lender:'Dealer B',channel:'dealer'}),now),c=checkCaQuote({...forecast,method:'credit',rateMeasure:'loan-rate'},quote({lender:'Bank C'}),now);
   const s=summarizeCaQuotes([a,a,b,c],forecast);assert.equal(s.total,1);assert.equal(s.matched,1);assert.equal(s.aprMae,1.25);assert.equal(s.independentlyValidated,false);
 });
 test('quote summaries keep different terms and selected credit tiers out of the current cohort',()=>{

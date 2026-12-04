@@ -11,9 +11,9 @@ test('printable comparison reconciles the same payments, rates and totals as the
   for(const s of c.scenarios){
     assert.ok(report.includes(s.payment.toLocaleString('en-US',{style:'currency',currency:'USD'})));
     assert.ok(report.includes(s.totalInterest.toLocaleString('en-US',{style:'currency',currency:'USD'})));
-    assert.ok(report.includes(s.annualRate.toFixed(2)+'% APR reference'));
+    assert.ok(report.includes(s.annualRate.toFixed(2)+'% Industry average loan rate'));
   }
-  assert.match(report,/Unknown — not added separately/);assert.match(report,/Experian/);assert.match(report,/Q2 2026/);
+  assert.match(report,/Unknown — not added separately/);assert.match(report,/Experian/);assert.match(report,/Q3 2026/);
 });
 
 test('print report excludes private address and household inputs even when present on the comparison',()=>{
