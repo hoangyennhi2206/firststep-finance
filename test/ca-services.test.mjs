@@ -9,6 +9,7 @@ const response=(extra={})=>({taxRateInfo:[{rate:.0875,jurisdiction:'SACRAMENTO',
 test('the official address lookup sends only address inputs after affirmative consent',async()=>{
   let requested=null;const result=await lookupCaAddress(address,{fetchImpl:async url=>{requested=new URL(url);return {ok:true,json:async()=>response()};},now:new Date('2026-12-02T20:00:00Z')});
   assert.equal(requested.hostname,'services.maps.cdtfa.ca.gov');assert.deepEqual([...requested.searchParams.keys()].sort(),['address','city','zip']);assert.equal(result.candidates[0].rate,.0875);assert.equal(result.requiresConfirmation,true);
+  assert.equal(result.matchedZip,'95814');
 });
 test('no address is transmitted without consent or with invalid California inputs',async()=>{
   let calls=0;const fetchImpl=async()=>{calls++;};
