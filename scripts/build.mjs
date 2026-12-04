@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import {CA_SCOPE_HTML,CA_PRICE_CHOICE_HTML,CA_COSTS_HTML,CA_RATE_HTML,CA_MEMBERSHIP_HTML,CA_QUOTE_HTML} from '../public/california-view.mjs';
 import {PLANNING_TOOLS_HTML,BUDGET_INVITE_HTML,BUDGET_PANEL_HTML,EXTRA_PANEL_HTML} from '../public/planning-view.mjs';
+import {getContactDetails} from '../public/contact.mjs';
 let html = await readFile(new URL('buyer.html', import.meta.url), 'utf8');
 for(const [marker,content] of Object.entries({CA_SCOPE:CA_SCOPE_HTML,CA_PRICE_CHOICE:CA_PRICE_CHOICE_HTML,CA_COSTS:CA_COSTS_HTML,CA_RATE:CA_RATE_HTML,CA_MEMBERSHIP:CA_MEMBERSHIP_HTML,CA_QUOTE:CA_QUOTE_HTML})){
   if(!html.includes('<!-- '+marker+' -->'))throw new Error('Missing California template panel '+marker);
@@ -9,6 +10,14 @@ for(const [marker,content] of Object.entries({CA_SCOPE:CA_SCOPE_HTML,CA_PRICE_CH
 for(const [marker,content] of Object.entries({PLANNING_TOOLS:PLANNING_TOOLS_HTML,BUDGET_INVITE:BUDGET_INVITE_HTML,BUDGET_PANEL:BUDGET_PANEL_HTML,EXTRA_PANEL:EXTRA_PANEL_HTML})){
   if(!html.includes('<!-- '+marker+' -->'))throw new Error('Missing monthly planning panel '+marker);
   html=html.replace('<!-- '+marker+' -->',content);
+}
+const contact=getContactDetails();
+if(contact){
+  const attr=value=>value.replaceAll('&','&amp;').replaceAll('"','&quot;');
+  html=html.replace('id="contact-email-box" class="contact-email-box" hidden','id="contact-email-box" class="contact-email-box"');
+  html=html.replace('<a id="contact-email" class="button">','<a id="contact-email" class="button" href="'+attr(contact.mailto)+'">');
+  html=html.replace('<p id="contact-email-address" class="contact-email-address"></p>','<p id="contact-email-address" class="contact-email-address">'+contact.email+'</p>');
+  html=html.replace('Email support is not available yet. Your loan and budget details are never sent through these links.','Opens your email app. Your comparison and budget are not attached automatically.');
 }
 if (!html.includes('id="buyer-form"') || !html.includes('/buyer.js')) throw new Error('Car comparison source is incomplete.');
 await writeFile(new URL('../public/index.html', import.meta.url), html);
