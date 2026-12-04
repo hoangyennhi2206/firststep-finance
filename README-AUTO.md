@@ -26,3 +26,5 @@ The release ZIP excludes obsolete design variants, local screenshots, helper exe
 
 - public/contact-settings.mjs, public/contact.mjs, test/contact.test.mjs: owner-confirmed email, static mailto link, public-address copying, pending setup handling, and generic draft privacy checks.
 
+
+Version 6.3 government-fee helper: public/california-government-fees.mjs contains the dated 58-county passenger-vehicle components and smog/plate/paperwork rules; public/california-government-view.mjs supplies the progressive UI in section 3. public/california-model.mjs includes those optional components once, outside the sales-tax base. test/california-government-fees.test.mjs checks county sunset/district ranges, smog ages, EV/diesel exclusions, overrides, and tax separation. Daily APR files and schedule are unchanged.

@@ -1,6 +1,14 @@
 # FirstStep Finance — California car loans
 
-Version 6.2.1 is an educational planning website for California residents and California-registered vehicles: new cars, used cars, and refinancing. It is not a lender, broker, approval service, or verified personalized pricing engine. The service-area question is a self-reported scope check; it does not verify residence or confer regulatory authorization.
+Version 6.3.0 is an educational planning website for California residents and California-registered vehicles: new cars, used cars, and refinancing. It is not a lender, broker, approval service, or verified personalized pricing engine. The service-area question is a self-reported scope check; it does not verify residence or confer regulatory authorization.
+
+## Government fee estimates in version 6.3
+
+Section 3 now estimates additional government costs using county, powertrain, model year, smog-program area, and plate choice. All 58 California counties have curated non-commercial passenger-vehicle components from DMV Appendix 1A, reviewed December 4, 2026. District differences and unclear or expired program sunsets remain visible ranges; their upper end is a planning allowance, not a verified assessment. Ended programs and the indefinitely suspended Glenn AVA program are excluded. County fees are not charged again for a used transfer with current registration. Entering an exact county total replaces only that component. An official DMV total still replaces every modeled DMV line.
+
+Smog calculations use calendar year minus model year plus one: qualifying gas/hybrid annual abatement is $20 through six model years and $25 at seven/eight years in biennial areas; the qualifying young used-transfer fee is $8. Unknown smog areas produce a $0-to-applicable-fee allowance. Diesel and electric vehicles do not receive gas abatement fees. Used inspection cases can explicitly add the $8.25 certificate once; inspection labor remains a separate quoted dealer/shop charge. Original standard plate reflectorization is $1; replacement standard plates and an opt-in replacement title are $28 each. Existing registration and smog technology components are not added twice. Genuine government pass-through additions are kept outside the purchase sales-tax base. Unknown government charges, special plates, record balances and penalties remain flagged. The helper assumes a normal California dealer transaction and an already California-registered used vehicle; other cases require an official total.
+
+Government-fee references have their own review date and do not refresh with the daily APR workflow. Sources: [DMV fee schedule](https://www.dmv.ca.gov/portal/vehicle-registration/registration-fees/), [county components and program notes](https://www.dmv.ca.gov/portal/handbook/vehicle-industry-registration-procedures-manual-2/appendix-1a-county-and-city-fees/), [partial air-quality districts](https://www.dmv.ca.gov/portal/handbook/vehicle-industry-registration-procedures-manual-2/appendix-1b-air-quality-partial-counties/), [county collection timing](https://www.dmv.ca.gov/portal/handbook/vehicle-industry-registration-procedures-manual-2/collection-and-payment-of-fees-and-penalties/city-and-county-fees/), [smog fee age chart](https://www.dmv.ca.gov/portal/uploads/2020/05/18vin19.pdf), and [BAR requirements and certificate fee](https://www.bar.ca.gov/smog-check).
 
 ## Buyer experience in version 6.2
 
@@ -88,7 +96,7 @@ For a permanent address, create a Node/container hosting account, upload this pr
 
 ## Development and verification
 
-Run node scripts/build.mjs after editing scripts/buyer.html, public/california-view.mjs, or public/planning-view.mjs. It generates public/index.html. Run node --test test/*.test.mjs (or npm test if npm is installed) for the numerical, rate-feed, quote-check, source-validation, vehicle, and California cost tests. All 140 tests passed for this release. The UI is standard HTML/CSS/JavaScript with no browser framework or external dependencies. Browser QA covers desktop and small-screen form/results behavior. See README-AUTO.md for the active source map.
+Run node scripts/build.mjs after editing scripts/buyer.html, public/california-view.mjs, or public/planning-view.mjs. It generates public/index.html. Run node --test test/*.test.mjs (or npm test if npm is installed) for the numerical, rate-feed, quote-check, source-validation, vehicle, and California cost tests. All 154 tests passed for this release. The UI is standard HTML/CSS/JavaScript with no browser framework or external dependencies. Browser QA covers desktop and small-screen form/results behavior. See README-AUTO.md for the active source map.
 
 
 

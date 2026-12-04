@@ -1,6 +1,6 @@
 {
   "name": "firststep-finance",
-  "version": "6.2.1",
+  "version": "6.3.0",
   "private": true,
   "description": "California car-loan planning, purchase costs, and written-offer comparisons for first-time buyers",
   "engines": {
