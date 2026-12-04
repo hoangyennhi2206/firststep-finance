@@ -1,6 +1,16 @@
 # FirstStep Finance — California car loans
 
-Version 6.3.0 is an educational planning website for California residents and California-registered vehicles: new cars, used cars, and refinancing. It is not a lender, broker, approval service, or verified personalized pricing engine. The service-area question is a self-reported scope check; it does not verify residence or confer regulatory authorization.
+Version 6.4.0 is an educational planning website for California residents and California-registered vehicles: new cars, used cars, and refinancing. It is not a lender, broker, approval service, or verified personalized pricing engine. The service-area question is a self-reported scope check; it does not verify residence or confer regulatory authorization.
+
+## Address autofill in version 6.4
+
+The existing consented CDTFA lookup now fills the county and suggests a smog-program area after a high-confidence California address match. County names are normalized against the 58-county list. The ZIP comes from the matched address, including ZIP+4 normalization, rather than from the typed ZIP alone. Multiple tax jurisdictions remain separate; no county/area is filled until the customer chooses the applicable result. Customers review the suggestions with the address confirmation, can change either field manually, and can explicitly reapply the address suggestions. Address edits clear previous location choices, failed/stale matches clear automatic values, and category drafts retain their own manual overrides. An exact county fee or full DMV total continues to replace its modeled component.
+
+Smog guidance combines the current published DMV county list with the six partial-county ZIP lists in DMV Appendix 1C (517 entries after expanding its published ranges). The appendix itself is revised November 2011; its original date is disclosed and never presented as a current vehicle-record check. Unlisted ZIPs in partial counties stay unknown rather than being declared exempt. Non-biennial suggestions for the other 18 counties are explicitly described as based on absence from the biennial lists and still require review. Los Angeles / 90704 has the specific DMV-listed Catalina exception; its fee treatment requires matching address context and is removed when that context is cleared or changed. Area guidance does not determine an individual vehicle’s smog requirement.
+
+Only the existing address/city/ZIP request goes to CDTFA. County and smog suggestions are derived in the browser using bundled DMV guidance; no address is sent to a second provider. Neither addresses nor autofill state are persisted or added to exports. Daily APR sources, snapshots and schedules are unchanged.
+
+Sources: [DMV smog county guidance](https://www.dmv.ca.gov/portal/vehicle-registration/smog-inspections/) and [DMV partial-county ZIPs and Catalina exception](https://www.dmv.ca.gov/portal/handbook/vehicle-industry-registration-procedures-manual-2/appendix-1c-partial-biennial-smog-counties-zip-codes/), reviewed December 4, 2026.
 
 ## Government fee estimates in version 6.3
 
@@ -96,7 +106,7 @@ For a permanent address, create a Node/container hosting account, upload this pr
 
 ## Development and verification
 
-Run node scripts/build.mjs after editing scripts/buyer.html, public/california-view.mjs, or public/planning-view.mjs. It generates public/index.html. Run node --test test/*.test.mjs (or npm test if npm is installed) for the numerical, rate-feed, quote-check, source-validation, vehicle, and California cost tests. All 154 tests passed for this release. The UI is standard HTML/CSS/JavaScript with no browser framework or external dependencies. Browser QA covers desktop and small-screen form/results behavior. See README-AUTO.md for the active source map.
+Run node scripts/build.mjs after editing scripts/buyer.html, public/california-view.mjs, or public/planning-view.mjs. It generates public/index.html. Run node --test test/*.test.mjs (or npm test if npm is installed) for the numerical, rate-feed, quote-check, source-validation, vehicle, and California cost tests. All 171 tests passed for this release. The UI is standard HTML/CSS/JavaScript with no browser framework or external dependencies. Browser QA covers desktop and small-screen form/results behavior. See README-AUTO.md for the active source map.
 
 
 
