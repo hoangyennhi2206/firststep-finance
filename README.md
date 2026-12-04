@@ -1,6 +1,10 @@
 # FirstStep Finance — California car loans
 
-Version 6.1.1 is an educational planning website for California residents and California-registered vehicles: new cars, used cars, and refinancing. It is not a lender, broker, approval service, or verified personalized pricing engine. The service-area question is a self-reported scope check; it does not verify residence or confer regulatory authorization.
+Version 6.2 is an educational planning website for California residents and California-registered vehicles: new cars, used cars, and refinancing. It is not a lender, broker, approval service, or verified personalized pricing engine. The service-area question is a self-reported scope check; it does not verify residence or confer regulatory authorization.
+
+## Buyer experience in version 6.2
+
+The purchase flow asks whether a written out-the-door quote is already available. Optional vehicle identity fields stay in an expandable group; all make/model/year/mileage choices and exact-entry options remain. Rate choices are directly visible and identify the source used for the comparison; Navy Federal membership is requested only when its reference is selected. Summary cards and the payment/interest differences appear above the full table. The monthly budget is prominently available and shows a compact overview after calculation. Explanatory text is larger and darker. A printable comparison supports the browser's Save as PDF option and excludes street address and household-budget information; CSV remains available. Existing California costs, written offers, quote checks, calculation details, higher-rate scenarios, extra payments, and learning features remain available. Daily APR sources and the GitHub schedule are unchanged.
 
 ## Open on your computer
 
@@ -74,7 +78,7 @@ Optional refresh: node scripts/update-vehicles.mjs
 
 ## Privacy
 
-Loan, vehicle, budget, and quote inputs stay in page memory. They are not sent to lenders, stored in cookies/local storage, or collected by an analytics service. Reloading closes these drafts. A consented tax lookup sends only address/city/ZIP through this server to CDTFA. The server does not log or persist those addresses; responses use no-store. Hosts/network providers may have their own traffic logs. Rate requests contain no visitor financial inputs. CSV exports exclude the street address and household income/budget; they include the loan/vehicle/quote details needed to understand a comparison. Formula-like CSV text is escaped. Avoid entering personal identifiers in offer labels. Demo contact: hello@firststepfinance.example; replace with a working business address before a permanent launch.
+Loan, vehicle, budget, and quote inputs stay in page memory. They are not sent to lenders, stored in cookies/local storage, or collected by an analytics service. Reloading closes these drafts. A consented tax lookup sends only address/city/ZIP through this server to CDTFA. The server does not log or persist those addresses; responses use no-store. Hosts/network providers may have their own traffic logs. Rate requests contain no visitor financial inputs. CSV exports exclude the street address and household income/budget; they include the loan/vehicle/quote details needed to understand a comparison. Formula-like CSV text is escaped. Avoid entering personal identifiers in offer labels. The help section links to FAQs and rate education. Email support is not connected; no fake mailbox is presented as working.
 
 ## Make a public website
 
@@ -84,5 +88,6 @@ For a permanent address, create a Node/container hosting account, upload this pr
 
 ## Development and verification
 
-Run node scripts/build.mjs after editing scripts/buyer.html, public/california-view.mjs, or public/planning-view.mjs. It generates public/index.html. Run node --test test/*.test.mjs (or npm test if npm is installed) for the numerical, rate-feed, quote-check, source-validation, vehicle, and California cost tests. All 128 tests passed for this release. The UI is standard HTML/CSS/JavaScript with no browser framework or external dependencies. Browser QA covers desktop and small-screen form/results behavior. See README-AUTO.md for the active source map.
+Run node scripts/build.mjs after editing scripts/buyer.html, public/california-view.mjs, or public/planning-view.mjs. It generates public/index.html. Run node --test test/*.test.mjs (or npm test if npm is installed) for the numerical, rate-feed, quote-check, source-validation, vehicle, and California cost tests. All 135 tests passed for this release. The UI is standard HTML/CSS/JavaScript with no browser framework or external dependencies. Browser QA covers desktop and small-screen form/results behavior. See README-AUTO.md for the active source map.
+
 

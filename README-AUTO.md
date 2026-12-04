@@ -1,4 +1,4 @@
-# FirstStep Finance v6.1 — active source map
+# FirstStep Finance v6.2 — active source map
 
 See README.md for setup, California cost assumptions, privacy, source rules, public previews, and permanent deployment.
 
@@ -19,3 +19,7 @@ The release ZIP excludes obsolete design variants, local screenshots, helper exe
 
 - public/monthly-car-budget.mjs, planning-view.mjs, planning.css: all-in monthly budget, itemized running costs, annual-to-monthly reserve, optional extra principal, and compact post-comparison tool panels.
 - test/monthly-car-budget.test.mjs and test/rate-impact.test.mjs: monthly cash reconciliation, missing values, fee non-duplication, extra principal, and 1–5 point what-ifs.
+
+- public/buyer-refresh.css: readable helper text, visible APR selection, summary cards, prominent budget entry, and print layout.
+- public/comparison-report.mjs and test/comparison-report.test.mjs: safe printable/PDF report, source dates, quote escaping, fee distinctions, and address/budget exclusion.
+
