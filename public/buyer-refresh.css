@@ -89,7 +89,7 @@
 .ca-government-fees{border-top:1px solid #dce4ef;margin:16px 0;padding-top:20px}.ca-government-fees h4{font-size:18px;margin:0 0 8px;color:#14213d}.ca-government-fees .ca-notice{margin-bottom:12px}
 
 /* A dedicated destination keeps optional planning out of the comparison table. */
-.payment-tools-section{padding:64px 0;background:#fff;scroll-margin-top:90px}
+.payment-tools-section{padding:64px 0;background:#fff;scroll-margin-top:0}
 .payment-tools-workspace{margin-top:26px}
 .payment-tools-intro{padding:28px 32px 8px}
 .tools-state{margin:0;color:#526079;font-size:15px;line-height:1.7}
@@ -100,7 +100,7 @@
 .payment-tools-workspace .optional-tools .tool-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .payment-tools-workspace .tool-buttons button{min-height:126px;padding:20px 16px;gap:12px;align-items:flex-start}
 .payment-tools-workspace .tool-button-copy strong{font-size:16px;line-height:1.5}
-.payment-tools-workspace .tool-button-copy small{font-size:13px;line-height:1.65}
+.payment-tools-workspace .tool-buttons button .tool-button-copy small{font-size:13px;line-height:1.65}
 .payment-tools-workspace .tool-buttons button:disabled{opacity:.65;cursor:not-allowed}
 .payment-tools-workspace .tool-buttons button[aria-expanded=true]{border-color:#2563eb;background:#f1f6ff;box-shadow:0 0 0 1px #2563eb}
 .payment-tools-workspace .tool-buttons svg{width:21px;height:21px;flex:none}
