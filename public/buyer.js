@@ -66,7 +66,7 @@ function activateStep(next,focus=true){
   vehicleFields.close();
   step=next;['details-step','rates-step','comparison-step'].forEach((id,i)=>$('#'+id).hidden=i+1!==step);
   $$('[data-step]').forEach(button=>{const active=Number(button.dataset.step)===step;button.classList.toggle('done',Number(button.dataset.step)<step);if(active)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');});
-  closeTool();$('#form-error').hidden=true;
+  closeTool();updateToolsAvailability();$('#form-error').hidden=true;
   if(focus){const heading=$('#'+['details-title','rates-title','comparison-title'][step-1]);heading.focus({preventScroll:true});$('.workspace').scrollIntoView({behavior:'smooth',block:'start'});}
 }
 function goStep(next){
@@ -91,7 +91,7 @@ function setCategory(next){
   example=saved?.example??true;budgetSubmitted=saved?.budgetSubmitted??false;comparison=null;dirty=false;$('#results').hidden=true;
   $('#budget-results').innerHTML='';
   caExperience.restore(saved?.ca||null);configureCategory();clearErrors();activateStep(1,false);
-  $('#budget-overview').hidden=true;$('#profile-intro').textContent=saved?'Your entries are kept for this category. Add any vehicle details you have.':category==='new'?'Example loan amounts are filled in. Make them yours.':'Example loan amounts are filled in. Add the vehicle’s mileage to continue.';
+  $('#profile-intro').textContent=saved?'Your entries are kept for this category. Add any vehicle details you have.':category==='new'?'Example loan amounts are filled in. Make them yours.':'Example loan amounts are filled in. Add the vehicle’s mileage to continue.';
 }
 function updateMode(){
   const mode=checked('comparison-mode');$('#term-controls').hidden=mode!=='terms';$('#offer-inputs').hidden=mode==='terms';$('#offer-intro').hidden=mode==='terms';
@@ -102,9 +102,9 @@ function updateMode(){
 }
 function invalidate(){
   caExperience?.onInvalidate();
-  example=false;if(!comparison)return;dirty=true;$('#stale-banner').hidden=false;
-  $('#download-csv').disabled=true;$('#print-comparison').disabled=true;$('#budget-overview').hidden=true;$('#math-option').disabled=true;$('#rate-increase').disabled=true;$('#extra-payment').disabled=true;$('#check-budget').disabled=true;
-  $$('[data-tool]').forEach(b=>b.disabled=true);$('#income-context').hidden=true;
+  example=false;if(!comparison){updateToolsAvailability();return;}dirty=true;closeTool();$('#stale-banner').hidden=false;
+  $('#download-csv').disabled=true;$('#print-comparison').disabled=true;$('#math-option').disabled=true;$('#rate-increase').disabled=true;$('#extra-payment').disabled=true;$('#check-budget').disabled=true;
+  updateToolsAvailability();$('#income-context').hidden=true;
 }
 function renderRateSelection(){
   const p=readProfile(),daily=checked('estimate-basis')==='daily',ref=creditEstimate(p),live=publishedBenchmark(p,p.term,feed?.snapshot);
@@ -147,7 +147,7 @@ function compare(scroll=true){
     comparison=buildBuyerComparison({profile:readProfile(),mode:checked('comparison-mode'),estimateBasis:checked('estimate-basis'),snapshot:feed?.snapshot,secondTerm:n('term-1'),quotes:readQuotes(),horizon:n('horizon')});
     dirty=false;$('#results').hidden=false;$('#stale-banner').hidden=true;$('#form-error').hidden=true;
     ['download-csv','print-comparison','math-option','rate-increase','extra-payment','check-budget'].forEach(id=>$('#'+id).disabled=false);$$('[data-tool]').forEach(b=>b.disabled=false);
-    renderResults();if(scroll){$('#results-title').focus({preventScroll:true});$('#results').scrollIntoView({behavior:'smooth',block:'start'});}
+    renderResults();updateToolsAvailability();if(scroll){$('#results-title').focus({preventScroll:true});$('#results').scrollIntoView({behavior:'smooth',block:'start'});}
     $('#app-status').textContent='Comparison ready. Two options with payments, balances, and total interest.';
   }catch(e){showError(null,e.message);}
 }
@@ -207,7 +207,7 @@ function renderMath(){
 }
 function syncFromBudget(){$('#credit-income').value=$('#gross').value;$('#credit-debt').value=$('#debt').value;}
 function syncInput(id){const pairs={'credit-income':'gross','credit-debt':'debt',gross:'credit-income',debt:'credit-debt'};if(pairs[id])$('#'+pairs[id]).value=$('#'+id).value;}
-function invalidateBudget(){$('#budget-overview').hidden=true;budgetSubmitted=false;$('#budget-results').innerHTML='<p class="budget-prompt">Check my budget to update your results.</p>';$('#budget-error').hidden=true;}
+function invalidateBudget(){budgetSubmitted=false;$('#budget-results').innerHTML='<p class="budget-prompt">Check my budget to update your results.</p>';$('#budget-error').hidden=true;}
 function renderContext(){
   $('#income-context').hidden=true;$('#context-error').hidden=true;
   const invalid=$$('[data-context],#vehicle-value').find(e=>!e.checkValidity());
@@ -251,14 +251,20 @@ function validateBudget(report=false){
 }
 function renderBudget(){
   $('#budget-results').tabIndex=-1;
-  if(!comparison||dirty||!budgetSubmitted||!validateBudget()){$('#budget-results').innerHTML='';$('#budget-overview').hidden=true;return;}
+  if(!comparison||dirty||!budgetSubmitted||!validateBudget()){$('#budget-results').innerHTML='';return;}
   const profile=budgetProfile(),includeExtra=$('#budget-include-extra').checked,contexts=comparison.scenarios.map(s=>monthlyCarBudget(profile,s,{extra:n('extra-payment'),includeExtra}));
-  $('#budget-overview').innerHTML=contexts.map((ctx,i)=>`<article><strong>${esc(comparison.scenarios[i].name)}</strong><span>Loan payment: ${money(ctx.regularPayment)} / month</span><span>Full car budget: ${money(ctx.totalCarCost)} / month</span><span class="${ctx.remaining<0?'budget-shortfall':''}">${ctx.remaining<0?'Shortfall':'Money left after all entered costs'}: ${money(Math.abs(ctx.remaining))} / month</span></article>`).join('');$('#budget-overview').hidden=false;
   $('#budget-results').innerHTML=`<p class="budget-included">Monthly car budget = loan payment + running costs${includeExtra?' + your selected extra principal payment':''}. ${includeExtra?'Extra payments are included.':'Extra payments are excluded.'}</p><div class="tool-results">${contexts.map((ctx,i)=>`<article class="tool-result budget-card ${ctx.remaining<0?'shortfall':''}"><span>${esc(comparison.scenarios[i].name)}</span><p class="budget-metric-label">Total monthly car budget</p><strong>${money(ctx.totalCarCost)}</strong><small>${ctx.shareOfTakeHome.toFixed(1)}% of your take-home income · a budget share, not an approval score</small><dl class="budget-breakdown"><div><dt>Regular loan payment</dt><dd>${money(ctx.regularPayment)}</dd></div><div><dt>Car running costs & reserves</dt><dd>${money(ctx.running)}</dd></div>${includeExtra?`<div><dt>Extra loan principal</dt><dd>${money(ctx.extraPayment)}</dd></div>`:''}</dl><div class="budget-left"><span>${ctx.remaining<0?'Monthly shortfall after all entered costs':'Money left after all entered costs'}</span><strong>${money(Math.abs(ctx.remaining))}</strong><span>After this car budget, other debts, living costs, and savings.</span></div></article>`).join('')}</div><details class="budget-receipt"><summary>Show every part of my monthly calculation</summary><dl class="receipt-costs">${contexts[0].lines.map(l=>`<div><dt>${esc(l.label)}${l.key==='registration'?' · annual amount ÷ 12':''}</dt><dd>${money(l.monthly)} / month</dd></div>`).join('')}</dl><ul>${contexts.map((ctx,i)=>`<li><strong>${esc(comparison.scenarios[i].name)}:</strong> ${money(profile.takehome)} take-home − ${money(profile.debt)} other debt − ${money(profile.living)} living costs & savings − ${money(ctx.regularPayment)} regular loan payment − ${money(ctx.running)} running costs${includeExtra?' − '+money(ctx.extraPayment)+' extra principal':''} = <strong>${money(ctx.remaining)}</strong> left per month.</li>`).join('')}</ul><p>Each cash amount is rounded to cents. These are monthly cash costs and reserves while the loan is outstanding. Depreciation, resale value, and unentered expenses are excluded. A down payment or upfront fee is not spread into this monthly budget; financed fees already affect the loan payment. This is a planning illustration, not an affordability or approval decision.</p></details>`;
 }
+function updateToolsAvailability(){
+  const ready=!!comparison&&!dirty;
+  $('#tools-gate').hidden=ready;
+  $('#tools-state').textContent=ready?categoryNames[comparison.profile.category]+' · '+money(comparison.basePrincipal)+' before new loan fees · Using your latest comparison.':dirty?'Your loan details changed. Refresh your comparison to use these tools.':'Start with a loan comparison to use your numbers here.';
+  $('#tools-gate-message').textContent=dirty?'Compare again so every tool uses your updated balances, rates, and terms.':'Compare two loan options first. These tools will use the same balances, rates, and terms.';
+  $$('[data-tool]').forEach(b=>b.disabled=!ready);
+}
 function closeTool(focus=false){const previous=activeTool;activeTool=null;for(const name of toolNames){$('#'+name+'-panel').hidden=true;$('#tool-'+name).setAttribute('aria-expanded','false');$('#tool-'+name+' [data-tool-symbol]').textContent='+';}if(focus&&previous)$('#tool-'+previous).focus();}
-function openTool(name){if(!comparison||dirty||step!==3)return;if(activeTool===name){closeTool();return;}closeTool();activeTool=name;$('#'+name+'-panel').hidden=false;$('#tool-'+name).setAttribute('aria-expanded','true');$('#tool-'+name+' [data-tool-symbol]').textContent='×';$('#'+name+'-title').focus({preventScroll:true});$('#'+name+'-panel').scrollIntoView({behavior:'smooth',block:'nearest'});}
-function resetCategory(){$('#budget-overview').hidden=true;drafts.delete(category);apply(defaults);caExperience.restore(null);setChoice('comparison-mode','terms');setChoice('estimate-basis','credit');comparison=null;dirty=false;example=true;budgetSubmitted=false;$('#results').hidden=true;$$('#buyer-form details,#budget-form details').forEach(e=>e.open=false);configureCategory();clearErrors();activateStep(1,false);$('#profile-intro').textContent='Reset to example amounts. Your other categories are unchanged.';$('#budget-results').innerHTML='';$('#app-status').textContent='This category has been reset.';}
+function openTool(name){if(!comparison||dirty){updateToolsAvailability();$('#tools-gate').focus();return;}if(activeTool===name){closeTool();return;}closeTool();activeTool=name;$('#'+name+'-panel').hidden=false;$('#tool-'+name).setAttribute('aria-expanded','true');$('#tool-'+name+' [data-tool-symbol]').textContent='×';$('#'+name+'-title').focus({preventScroll:true});$('#'+name+'-panel').scrollIntoView({behavior:'smooth',block:'nearest'});}
+function resetCategory(){drafts.delete(category);apply(defaults);caExperience.restore(null);setChoice('comparison-mode','terms');setChoice('estimate-basis','credit');comparison=null;dirty=false;example=true;budgetSubmitted=false;$('#results').hidden=true;$$('#buyer-form details,#budget-form details').forEach(e=>e.open=false);configureCategory();clearErrors();activateStep(1,false);$('#profile-intro').textContent='Reset to example amounts. Your other categories are unchanged.';$('#budget-results').innerHTML='';$('#app-status').textContent='This category has been reset.';}
 
 function csvCell(value){let text=typeof value==='number'?value.toFixed(2):String(value??'');if(typeof value==='string'&&/^[=+@\-\t\r]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"';}
 function downloadComparison(){
@@ -285,7 +291,7 @@ $('#buyer-form').addEventListener('submit',event=>{event.preventDefault();if(ste
 $('#buyer-form').addEventListener('input',event=>{const target=event.target;if(target.closest('#ca-quote-check'))return;target.setCustomValidity?.('');target.removeAttribute('aria-invalid');if(target.hasAttribute('data-context')){syncInput(target.id);invalidateBudget();renderContext();return;}if(target.id==='vehicle-value'){renderContext();return;}$('#form-error').hidden=true;updateAmount();invalidate();});
 $('#loan-term').addEventListener('change',()=>{if(n('term-1')===n('loan-term'))$('#term-1').value=n('loan-term')===36?'60':'36';updateAmount();});
 $$('input[name=estimate-basis]').forEach(e=>e.addEventListener('change',()=>{invalidate();renderRateSelection();}));
-$$('input[name=comparison-mode]').forEach(e=>e.addEventListener('change',()=>{updateMode();comparison=null;dirty=false;$('#results').hidden=true;closeTool();$('#form-error').hidden=true;}));
+$$('input[name=comparison-mode]').forEach(e=>e.addEventListener('change',()=>{updateMode();comparison=null;dirty=false;$('#results').hidden=true;closeTool();updateToolsAvailability();$('#form-error').hidden=true;}));
 $('#horizon').addEventListener('change',()=>{if(comparison){dirty=false;compare(false);}});
 $('#math-option').addEventListener('change',renderMath);
 $('#print-comparison').addEventListener('click',()=>{
@@ -325,5 +331,7 @@ async function loadCreditRates(){
     if(step===2&&validateProfile(false))renderRateCards();
   }catch{$('#credit-update-status').textContent='Report check unavailable. Last verified averages retained.';}
 }
+function markCurrentSection(){const section=location.hash||'#compare';$$('#main-nav a').forEach(a=>{if(a.getAttribute('href')===section)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');});}
+window.addEventListener('hashchange',markCurrentSection);markCurrentSection();
 setupContact();
 $('#year').textContent=new Date().getFullYear();configureCategory();activateStep(1,false);loadRates();loadCreditRates();setInterval(()=>{loadRates();loadCreditRates();},3600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadRates();loadCreditRates();}});

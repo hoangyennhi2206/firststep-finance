@@ -87,3 +87,35 @@
 }
 
 .ca-government-fees{border-top:1px solid #dce4ef;margin:16px 0;padding-top:20px}.ca-government-fees h4{font-size:18px;margin:0 0 8px;color:#14213d}.ca-government-fees .ca-notice{margin-bottom:12px}
+
+/* A dedicated destination keeps optional planning out of the comparison table. */
+.payment-tools-section{padding:64px 0;background:#fff;scroll-margin-top:90px}
+.payment-tools-workspace{margin-top:26px}
+.payment-tools-intro{padding:28px 32px 8px}
+.tools-state{margin:0;color:#526079;font-size:15px;line-height:1.7}
+.tools-gate{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 20px;margin:18px 0;background:#f3f7ff;border:1px solid #dbe6fa;border-radius:10px}
+.tools-gate p{margin:0;font-size:14px;color:#526079;line-height:1.7;max-width:560px}
+.tools-gate .button{flex:none}
+.payment-tools-workspace .optional-tools{margin:22px 0;padding:0;border:0}
+.payment-tools-workspace .optional-tools .tool-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.payment-tools-workspace .tool-buttons button{min-height:126px;padding:20px 16px;gap:12px;align-items:flex-start}
+.payment-tools-workspace .tool-button-copy strong{font-size:16px;line-height:1.5}
+.payment-tools-workspace .tool-button-copy small{font-size:13px;line-height:1.65}
+.payment-tools-workspace .tool-buttons button:disabled{opacity:.65;cursor:not-allowed}
+.payment-tools-workspace .tool-buttons button[aria-expanded=true]{border-color:#2563eb;background:#f1f6ff;box-shadow:0 0 0 1px #2563eb}
+.payment-tools-workspace .tool-buttons svg{width:21px;height:21px;flex:none}
+.payment-tools-workspace .tools-container{padding:0 32px}
+.payment-tools-workspace .tool-panel{margin-top:12px}
+.payment-tools-workspace .budget-overview{margin:0 0 20px}
+.tools-result-link{font-size:14px;margin:22px 0;line-height:1.7}
+.tools-result-link a{color:#2563eb;text-decoration:underline;text-underline-offset:3px}
+.estimate-privacy{display:flex;align-items:flex-start;gap:12px;padding:16px 18px;margin:0 0 22px;background:#f6f9fe;border:1px solid #e0e8f4;border-radius:9px}
+.estimate-privacy>svg{width:20px;height:23px;flex:none;color:#15803d}
+.estimate-privacy strong{font-size:14px;color:#14213d}
+.estimate-privacy p{font-size:13px;color:#526079;line-height:1.7;margin:4px 0}
+.estimate-privacy small,.estimate-privacy .text-button{font-size:12px;line-height:1.7}
+.estimate-privacy .text-button{padding:0;display:inline;min-height:0}
+#main-nav a[aria-current=location]{color:#2563eb}
+@media(max-width:850px){.payment-tools-workspace .optional-tools .tool-buttons{grid-template-columns:1fr}.payment-tools-workspace .tool-buttons button{min-height:90px}.tools-gate{align-items:flex-start;flex-direction:column}}
+@media(max-width:620px){.payment-tools-section{padding:38px 0}.payment-tools-intro{padding:20px 18px 0}.payment-tools-workspace .tools-container{padding:0 18px}.tools-state{font-size:14px}.estimate-privacy{padding:14px;gap:9px}.site-footer nav{flex-wrap:wrap;row-gap:14px}}
+@media print{.payment-tools-section,.estimate-privacy,.tools-result-link{display:none!important}}
