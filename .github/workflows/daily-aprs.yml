@@ -44,15 +44,16 @@ jobs:
         id: reader
         continue-on-error: true
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
           python3 -m venv /tmp/firststep-report-reader
           /tmp/firststep-report-reader/bin/python -m pip install --only-binary=:all: -r scripts/experian-requirements.txt
+          npm install --prefix /tmp/firststep-ocr --ignore-scripts --no-audit --no-fund tesseract.js@7.0.0 tesseract.js-core@7.0.0
+          EXPERIAN_OCR_MODULE=/tmp/firststep-ocr/node_modules/tesseract.js/package.json node scripts/experian-ocr.mjs --prepare
       - name: Check for a new Experian report and validate its figures
         id: experian
         continue-on-error: true
         env:
           EXPERIAN_PYTHON: /tmp/firststep-report-reader/bin/python
+          EXPERIAN_OCR_MODULE: /tmp/firststep-ocr/node_modules/tesseract.js/package.json
           VERIFY_REPORT: ${{ inputs.verify_report }}
         run: |
           if [ "$VERIFY_REPORT" = 'true' ]; then
