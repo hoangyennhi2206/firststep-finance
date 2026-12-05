@@ -115,7 +115,13 @@
 .estimate-privacy p{font-size:13px;color:#526079;line-height:1.7;margin:4px 0}
 .estimate-privacy small,.estimate-privacy .text-button{font-size:12px;line-height:1.7}
 .estimate-privacy .text-button{padding:0;display:inline;min-height:0}
-#main-nav a[aria-current=location]{color:#2563eb}
+#main-nav a[aria-current=location],#main-nav a[aria-current=page]{color:#2563eb}
 @media(max-width:850px){.payment-tools-workspace .optional-tools .tool-buttons{grid-template-columns:1fr}.payment-tools-workspace .tool-buttons button{min-height:90px}.tools-gate{align-items:flex-start;flex-direction:column}}
 @media(max-width:620px){.payment-tools-section{padding:38px 0}.payment-tools-intro{padding:20px 18px 0}.payment-tools-workspace .tools-container{padding:0 18px}.tools-state{font-size:14px}.estimate-privacy{padding:14px;gap:9px}.site-footer nav{flex-wrap:wrap;row-gap:14px}}
 @media print{.payment-tools-section,.estimate-privacy,.tools-result-link{display:none!important}}
+
+/* Each destination starts at its own page heading. */
+body[data-current-page=compare] .compare-section{min-height:calc(100vh - 220px);padding-block:48px 64px}
+body[data-current-page=tools] .payment-tools-section{min-height:calc(100vh - 220px);padding-block:48px 64px}
+.section-heading h1{font-size:34px;line-height:1.25;letter-spacing:-1.1px;margin:8px 0 12px;font-weight:700}
+@media(max-width:620px){.section-heading h1{font-size:28px;letter-spacing:-.8px}body[data-current-page=compare] .compare-section,body[data-current-page=tools] .payment-tools-section{padding-block:32px 42px}}

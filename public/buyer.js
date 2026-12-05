@@ -13,6 +13,8 @@ import {setupContact} from './contact.mjs';
 import {RATE_EVIDENCE,rateKindLabel,renderRateEvidence} from './rate-evidence.mjs';
 
 import {creditCheckMessage} from './credit-reference.mjs';
+import {setupPageNavigation} from './page-navigation.mjs';
+const pages=setupPageNavigation();
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
@@ -310,7 +312,7 @@ $('#budget-form').addEventListener('submit',event=>{event.preventDefault();$('#b
 $$('[data-guide]').forEach(b=>{b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls','guide-dialog');b.addEventListener('click',()=>openGuide(b.dataset.guide,b));const meta=b.querySelector('.guide-meta>span');if(meta){const words=guides[b.dataset.guide].body.replace(/<[^>]+>/g,' ').trim().split(/\s+/).length;meta.textContent=Math.max(1,Math.ceil(words/180))+' MIN READ';}});
 $('#privacy-button').addEventListener('click',event=>openGuide('privacy',event.currentTarget));$('#privacy-button').setAttribute('aria-haspopup','dialog');
 ['guide-close','guide-done'].forEach(id=>$('#'+id).addEventListener('click',()=>$('#guide-dialog').close()));$('#guide-dialog').addEventListener('close',()=>guideTrigger?.focus());
-$('#guide-compare').addEventListener('click',event=>{event.preventDefault();guideTrigger=null;$('#guide-dialog').close();location.hash='compare';$('.workspace').scrollIntoView({behavior:'smooth'});});
+$('#guide-compare').addEventListener('click',event=>{event.preventDefault();guideTrigger=null;$('#guide-dialog').close();pages.navigate('/compare');});
 $('#guide-dialog').addEventListener('click',event=>{if(event.target!==$('#guide-dialog'))return;const r=event.target.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)event.target.close();});
 function closeNav(focus=false){const open=$('#nav-toggle').getAttribute('aria-expanded')==='true';$('#main-nav').classList.remove('open');$('#nav-toggle').setAttribute('aria-expanded','false');$('#nav-toggle').setAttribute('aria-label','Open navigation');if(open&&focus)$('#nav-toggle').focus();}
 $('#nav-toggle').addEventListener('click',()=>{const open=$('#nav-toggle').getAttribute('aria-expanded')!=='true';$('#nav-toggle').setAttribute('aria-expanded',String(open));$('#nav-toggle').setAttribute('aria-label',open?'Close navigation':'Open navigation');$('#main-nav').classList.toggle('open',open);});$$('#main-nav a').forEach(a=>a.addEventListener('click',()=>closeNav()));document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNav(true);});matchMedia('(max-width:620px)').addEventListener('change',e=>{if(!e.matches)closeNav();});
@@ -331,7 +333,5 @@ async function loadCreditRates(){
     if(step===2&&validateProfile(false))renderRateCards();
   }catch{$('#credit-update-status').textContent='Report check unavailable. Last verified averages retained.';}
 }
-function markCurrentSection(){const section=location.hash||'#compare';$$('#main-nav a').forEach(a=>{if(a.getAttribute('href')===section)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');});}
-window.addEventListener('hashchange',markCurrentSection);markCurrentSection();
 setupContact();
 $('#year').textContent=new Date().getFullYear();configureCategory();activateStep(1,false);loadRates();loadCreditRates();setInterval(()=>{loadRates();loadCreditRates();},3600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadRates();loadCreditRates();}});
