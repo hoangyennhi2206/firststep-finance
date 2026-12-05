@@ -1,6 +1,14 @@
 # FirstStep Finance — California car loans
 
-Version 6.6.0 is an educational planning website for California residents and California-registered vehicles: new cars, used cars, and refinancing. It is not a lender, broker, approval service, or verified personalized pricing engine. The service-area question is a self-reported scope check; it does not verify residence or confer regulatory authorization.
+Version 6.7.0 is an educational planning website for California residents and California-registered vehicles: new cars, used cars, and refinancing. It is not a lender, broker, approval service, or verified personalized pricing engine. The service-area question is a self-reported scope check; it does not verify residence or confer regulatory authorization.
+
+## Separate pages in version 6.7
+
+The existing domain now serves three addresses: / for the landing page with Learning center, Contact and FAQ together; /compare for the loan form and comparison; and /payment-tools for the three planning calculators. The server serves generated HTML for direct visits and refreshes, including trailing-slash and .html forms. Old /#compare and /#payment-tools links resolve to their new addresses.
+
+Internal navigation changes the URL and visible page without destroying the calculator. Comparisons, category drafts, written-offer notes, purchase-cost receipts, budget inputs, and tool selections stay in the same tab's memory. Browser Back and Forward use that same state. Nothing is copied into history state, URLs, cookies, localStorage, sessionStorage, or a server-side customer record. Refreshing/closing the tab clears the inputs as disclosed; a new tab starts a separate comparison. Page titles, visible headings and current navigation update, with focus returned to the page heading. Learning center and Contact links share the home page. External source links retain their normal behavior.
+
+The daily APR / Experian workflow and source services are unchanged. The build generates all three HTML pages from scripts/buyer.html, and the shared page-routes.mjs defines the allowed routes. Unknown paths remain 404 responses. No account, storage service, or new permission is required.
 
 ## Payment tools and privacy
 

@@ -6,6 +6,7 @@ import { createRateService } from './lib/rate-feed.mjs';
 import {createCaDirectService,lookupCaAddress} from './lib/ca-services.mjs';
 import {fetchSavedNavy,fetchSavedGolden} from './lib/rate-backup.mjs';
 import {createCreditService} from './lib/credit-service.mjs';
+import {pageFile} from './public/page-routes.mjs';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const rates=createRateService({cacheFile:path.join(root,'current-auto-rates.json'),fetchFallback:fetchSavedNavy});
 const caDirect=createCaDirectService({cacheFile:path.join(root,'ca-lender-reference.json'),fetchFallback:fetchSavedGolden});
@@ -44,7 +45,8 @@ http.createServer(async (req, res) => {
       if(req.method!=='GET'){res.writeHead(405,{'Allow':'GET'}).end();return;}
       res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}).end(JSON.stringify(await rates.get()));return;
     }
-    const file = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
+    const page=pageFile(pathname);
+    const file = path.resolve(root, '.' + (page?'/'+page:pathname));
     if (!file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
     const body = await readFile(file);
     res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
