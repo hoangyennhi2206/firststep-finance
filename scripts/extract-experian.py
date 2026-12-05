@@ -28,7 +28,7 @@ def ocr(image, mode):
         image = image.convert('RGB')
         image = image.resize((image.width * 3, image.height * 3), Image.Resampling.LANCZOS)
         ImageOps.expand(image, border=30, fill='white').save(target)
-        command = json.loads(os.environ.get('EXPERIAN_OCR_COMMAND', '["tesseract"]'))
+        command = json.loads(os.environ['EXPERIAN_OCR_COMMAND']) if 'EXPERIAN_OCR_COMMAND' in os.environ else ['node', str(Path(__file__).with_name('experian-ocr.mjs'))]
         result = subprocess.run(command + [str(target), 'stdout', '-l', 'eng', '--psm', str(mode), 'tsv'], capture_output=True, text=True, encoding='utf-8', check=True, timeout=30)
         words = [row for row in csv.DictReader(io.StringIO(result.stdout), delimiter='\t') if row['level'] == '5' and row['text'].strip()]
         return ' '.join(row['text'] for row in words), words
