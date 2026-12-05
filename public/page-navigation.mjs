@@ -1,7 +1,8 @@
 import {resolvePage} from './page-routes.mjs';
 
 // Keep the existing calculator in memory while switching visible pages. No loan,
-// address, or budget data is stored in history, browser storage, or a URL.
+// address, or budget data is stored in history or a URL. The separate device-saving
+// module stores only the explicitly allowed loan/budget fields in localStorage.
 export function setupPageNavigation(){
   let renderedHref=null;
   const currentHref=()=>location.pathname+location.hash;

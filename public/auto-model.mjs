@@ -18,6 +18,7 @@ export let RATE_DATA = Object.freeze({
     lower: { label: '300–500', new: 16.31, used: 21.54 }
   }
 });
+export const BASELINE_RATE_DATA=RATE_DATA;
 export function acceptCreditSnapshot(input,now=new Date()){
   const next=validateCreditSnapshot(input,{now,previous:RATE_DATA.schemaVersion?RATE_DATA:null});
   if(quarterNumber(next.period)<quarterNumber(RATE_DATA.period))throw Error('Older report rejected.');
@@ -25,11 +26,11 @@ export function acceptCreditSnapshot(input,now=new Date()){
   Object.values(next.tiers).forEach(Object.freeze);Object.freeze(next.tiers);Object.freeze(next.average);Object.freeze(next.pages);RATE_DATA=Object.freeze(next);return changed;
 }
 
-export function referenceRate(credit, category) {
+export function referenceRate(credit, category, data=RATE_DATA) {
   if (!['new', 'used', 'refinance'].includes(category)) throw new RangeError('Choose a loan category.');
-  if (credit !== 'unknown' && !Object.hasOwn(RATE_DATA.tiers, credit)) throw new RangeError('Choose a credit-score range.');
+  if (credit !== 'unknown' && !Object.hasOwn(data.tiers, credit)) throw new RangeError('Choose a credit-score range.');
   const kind = category === 'new' ? 'new' : 'used';
-  return { rate: (RATE_DATA.tiers[credit] || RATE_DATA.average)[kind], proxy: true, refinanceProxy: category === 'refinance', scoreRange: RATE_DATA.tiers[credit]?.label || 'all credit scores', kind };
+  return { rate: (data.tiers[credit] || data.average)[kind], proxy: true, refinanceProxy: category === 'refinance', scoreRange: data.tiers[credit]?.label || 'all credit scores', kind };
 }
 
 const numberIn = (value, name, min, max, integer = false) => {

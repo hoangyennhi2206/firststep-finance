@@ -13,6 +13,9 @@ import {setupContact} from './contact.mjs';
 import {RATE_EVIDENCE,rateKindLabel,renderRateEvidence} from './rate-evidence.mjs';
 
 import {creditCheckMessage} from './credit-reference.mjs';
+import {setupDeviceSaving} from './device-saving.mjs';
+import {SAVED_FIELD_IDS,lenderPricingKey} from './device-state.mjs';
+import {currentRateStatus} from './current-reference.mjs';
 import {setupPageNavigation} from './page-navigation.mjs';
 const pages=setupPageNavigation();
 
@@ -29,7 +32,7 @@ const stamp=iso=>new Date(iso).toLocaleString('en-US',{timeZone:'America/New_Yor
 const categoryNames={new:'New car',used:'Used car',refinance:'Refinance'};
 let category='new',step=1,comparison=null,dirty=false,example=true,feed=null,loading=true,budgetSubmitted=false,activeTool=null;
 const drafts=new Map(),toolNames=['impact','budget','extra'];
-let caExperience=null;
+let caExperience=null,deviceSaving=null,comparisonInput=null,comparisonCalculatedAt=null;
 
 const vehicleFields=setupVehicleFields(()=>category);
 $('#offer-inputs').innerHTML=[0,1].map(i=>`<section class="offer-card" id="offer-card-${i}"><h4>Offer ${i+1}</h4><div class="field"><label for="quote-channel-${i}">Application channel on the offer</label><select id="quote-channel-${i}" required><option value="">Choose the actual channel</option><option value="direct">Direct lender</option><option value="dealer">Dealer-arranged</option></select><small>Use the source of this written offer. Retail and dealer pricing may differ.</small></div><div class="field"><label for="quote-date-${i}">Date of the written offer</label><input id="quote-date-${i}" type="date" max="${new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}" required><small>Old quotes can be compared as past offers; confirm current pricing before applying.</small></div><div class="field"><label for="quote-label-${i}">Lender or offer label <span class="optional">optional</span></label><input id="quote-label-${i}" type="text" maxlength="40" placeholder="e.g. My bank or dealer"><small>A label for your comparison, not a verified lender listing.</small></div><div class="field"><label for="quote-term-${i}">Term on this offer</label><select id="quote-term-${i}" required><option value="">Select the quoted term</option>${[36,48,60,72].map(t=>`<option value="${t}">${t} months</option>`).join('')}</select><small>Use the repayment length written on the quote.</small></div><div class="field"><label for="rate-${i}">Interest rate <span class="optional">not APR</span></label><span class="money-input suffix"><input id="rate-${i}" type="number" min="0" max="100" step="0.01" required placeholder="From written quote"><span>%</span></span><small>The note rate calculates interest on the loan balance.</small></div><div class="field"><label for="fees-${i}">Total lender loan fees</label><span class="money-input"><span>$</span><input id="fees-${i}" type="number" min="0" max="100000" step="0.01" required placeholder="Enter 0 only if confirmed"></span><small>Lender origination or processing charges. Exclude interest and charges already in the out-the-door price.</small></div><label class="check-label"><input id="finance-${i}" type="checkbox"> Add these loan fees to the balance</label><details class="form-details"><summary>APR &amp; disclosed buy rate <span class="optional">optional</span><span class="expand-mark" aria-hidden="true">+</span></summary><div class="details-content"><div class="field"><label for="quote-apr-${i}">Disclosed APR</label><span class="money-input suffix"><input id="quote-apr-${i}" type="number" min="0" max="100" step="0.01" placeholder="If on your quote"><span>%</span></span><small>Shown for context. Payments use the note rate and fees above to avoid counting charges twice.</small></div><div class="field"><label for="buy-${i}">Dealer’s disclosed buy rate</label><span class="money-input suffix"><input id="buy-${i}" type="number" min="0" max="100" step="0.01" placeholder="Only if disclosed"><span>%</span></span><small>Never inferred from your score or income. Your contract rate may be different.</small></div></div></details></section>`).join('');
@@ -92,7 +95,7 @@ function setCategory(next){
   const saved=drafts.get(next);category=next;apply(saved?.fields||defaults);setChoice('comparison-mode',saved?.mode||'terms');setChoice('estimate-basis',saved?.basis||'credit');
   example=saved?.example??true;budgetSubmitted=saved?.budgetSubmitted??false;comparison=null;dirty=false;$('#results').hidden=true;
   $('#budget-results').innerHTML='';
-  caExperience.restore(saved?.ca||null);configureCategory();clearErrors();activateStep(1,false);
+  caExperience.restore(saved?.ca||null);if(saved&&!saved.ca)apply(saved.fields);configureCategory();if(saved?.priceEstimate)caExperience.restoreSavedTotal(saved.priceEstimate);updateAmount();clearErrors();activateStep(1,false);
   $('#profile-intro').textContent=saved?'Your entries are kept for this category. Add any vehicle details you have.':category==='new'?'Example loan amounts are filled in. Make them yours.':'Example loan amounts are filled in. Add the vehicle’s mileage to continue.';
 }
 function updateMode(){
@@ -102,9 +105,9 @@ function updateMode(){
   [0,1].forEach(i=>{const active=mode==='offers'||mode==='estimate-offer'&&i===1;$('#offer-card-'+i).hidden=!active;$('#offer-card-'+i).querySelectorAll('input,select').forEach(e=>e.disabled=!active);});
   $('#offer-intro').textContent=mode==='estimate-offer'?'Enter your actual offer. The planning estimate uses the same term as that offer, so the rate comparison starts from the same loan amount and repayment length.':'Use both written offers. Each may have a different term, interest rate, and loan fees. Enter $0 fees only when confirmed.';
 }
-function invalidate(){
+function invalidate(message='Your inputs changed. Compare again to update these results.'){
   caExperience?.onInvalidate();
-  example=false;if(!comparison){updateToolsAvailability();return;}dirty=true;closeTool();$('#stale-banner').hidden=false;
+  example=false;if(!comparison){updateToolsAvailability();return;}dirty=true;closeTool();$('#stale-banner').textContent=message;$('#stale-banner').hidden=false;
   $('#download-csv').disabled=true;$('#print-comparison').disabled=true;$('#math-option').disabled=true;$('#rate-increase').disabled=true;$('#extra-payment').disabled=true;$('#check-budget').disabled=true;
   updateToolsAvailability();$('#income-context').hidden=true;
 }
@@ -146,7 +149,8 @@ function validateOffers(){
 function compare(scroll=true){
   if(!validateProfile()||!validateOffers())return;
   try{
-    comparison=buildBuyerComparison({profile:readProfile(),mode:checked('comparison-mode'),estimateBasis:checked('estimate-basis'),snapshot:feed?.snapshot,secondTerm:n('term-1'),quotes:readQuotes(),horizon:n('horizon')});
+    const nextInput={profile:readProfile(),mode:checked('comparison-mode'),estimateBasis:checked('estimate-basis'),snapshot:feed?.snapshot,creditData:RATE_DATA,secondTerm:n('term-1'),quotes:readQuotes(),horizon:n('horizon')},calculatedAt=new Date().toISOString();
+    const next=buildBuyerComparison(nextInput,new Date(calculatedAt));comparisonInput=nextInput;comparisonCalculatedAt=calculatedAt;comparison=next;$('#saved-comparison-notice').hidden=true;
     dirty=false;$('#results').hidden=false;$('#stale-banner').hidden=true;$('#form-error').hidden=true;
     ['download-csv','print-comparison','math-option','rate-increase','extra-payment','check-budget'].forEach(id=>$('#'+id).disabled=false);$$('[data-tool]').forEach(b=>b.disabled=false);
     renderResults();updateToolsAvailability();if(scroll){$('#results-title').focus({preventScroll:true});$('#results').scrollIntoView({behavior:'smooth',block:'start'});}
@@ -260,7 +264,7 @@ function renderBudget(){
 function updateToolsAvailability(){
   const ready=!!comparison&&!dirty;
   $('#tools-gate').hidden=ready;
-  $('#tools-state').textContent=ready?categoryNames[comparison.profile.category]+' · '+money(comparison.basePrincipal)+' before new loan fees · Using your latest comparison.':dirty?'Your loan details changed. Refresh your comparison to use these tools.':'Start with a loan comparison to use your numbers here.';
+  $('#tools-state').textContent=ready?categoryNames[comparison.profile.category]+' · '+money(comparison.basePrincipal)+' before new loan fees · Compared '+new Date(comparisonCalculatedAt).toLocaleDateString()+'.':dirty?'Your loan details changed. Refresh your comparison to use these tools.':'Start with a loan comparison to use your numbers here.';
   $('#tools-gate-message').textContent=dirty?'Compare again so every tool uses your updated balances, rates, and terms.':'Compare two loan options first. These tools will use the same balances, rates, and terms.';
   $$('[data-tool]').forEach(b=>b.disabled=!ready);
 }
@@ -317,7 +321,7 @@ $('#guide-dialog').addEventListener('click',event=>{if(event.target!==$('#guide-
 function closeNav(focus=false){const open=$('#nav-toggle').getAttribute('aria-expanded')==='true';$('#main-nav').classList.remove('open');$('#nav-toggle').setAttribute('aria-expanded','false');$('#nav-toggle').setAttribute('aria-label','Open navigation');if(open&&focus)$('#nav-toggle').focus();}
 $('#nav-toggle').addEventListener('click',()=>{const open=$('#nav-toggle').getAttribute('aria-expanded')!=='true';$('#nav-toggle').setAttribute('aria-expanded',String(open));$('#nav-toggle').setAttribute('aria-label',open?'Close navigation':'Open navigation');$('#main-nav').classList.toggle('open',open);});$$('#main-nav a').forEach(a=>a.addEventListener('click',()=>closeNav()));document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNav(true);});matchMedia('(max-width:620px)').addEventListener('change',e=>{if(!e.matches)closeNav();});
 async function loadRates(){
-  try{const response=await fetch('/api/auto-rates',{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!response.ok)throw new Error('Rate service unavailable');const next=await response.json();const changed=JSON.stringify(next.snapshot)!==JSON.stringify(feed?.snapshot);feed=next;if(changed&&comparison?.scenarios.some(s=>s.basis==='daily'))invalidate();}
+  try{const response=await fetch('/api/auto-rates',{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!response.ok)throw new Error('Rate service unavailable');const next=await response.json();const changed=lenderPricingKey(next.snapshot)!==lenderPricingKey(feed?.snapshot);feed=next;if((changed||!currentRateStatus(next.snapshot).usable)&&comparison?.scenarios.some(s=>s.basis==='daily')){invalidate();$('#stale-banner').textContent='The current lender reference changed or is unavailable. Your saved figures are shown; compare again to use the latest reference.';}}
   catch{feed={...feed,lastError:'Current rate service unavailable.'};}
   finally{loading=false;$('#hero-rate-status').textContent=feed?.snapshot?'Lender reference checked '+stamp(feed.snapshot.checkedAt):'Daily lender reference temporarily unavailable.';if(step===2&&validateProfile(false))renderRateCards();}
 }
@@ -327,11 +331,40 @@ async function loadCreditRates(){
     if(!response.ok)throw Error('Report service unavailable');const next=await response.json();
     if(!next.snapshot)throw Error('No verified report');
     const changed=acceptCreditSnapshot(next.snapshot);
-    if(changed&&comparison?.scenarios.some(s=>s.basis==='credit'))invalidate();
+    if(comparison?.scenarios.some(s=>s.basis==='credit'&&s.reference.period!==RATE_DATA.period||s.basis==='credit'&&s.annualRate!==creditEstimate(comparison.profile).rate)){invalidate();$('#stale-banner').textContent='The Experian reference changed. Your saved figures are shown; compare again to use the latest report.';}
     $('#credit-update-status').textContent=next.lastError||creditCheckMessage(next.status);
     $('#rate-source-guide .details-content').outerHTML=renderRateEvidence();
     if(step===2&&validateProfile(false))renderRateCards();
   }catch{$('#credit-update-status').textContent='Report check unavailable. Last verified averages retained.';}
 }
+function storedDraft(value){
+  const ca=value.ca;
+  return {fields:value.fields,mode:value.mode,basis:value.basis,example:value.example,budgetSubmitted:value.budgetSubmitted,priceEstimate:value.priceEstimate||ca?.savedTotal||(ca?.appliedFingerprint&&ca.appliedCost?{total:ca.appliedCost.total,calculatedAt:ca.appliedAt||new Date().toISOString()}:null)};
+}
+function captureDeviceNumbers(){
+  const fields=Object.fromEntries(SAVED_FIELD_IDS.map(id=>{const e=$('#'+id);return [id,e?.type==='checkbox'?e.checked:e?.value??''];}));
+  return {category,step,activeTool,dirty,current:{fields,mode:checked('comparison-mode'),basis:checked('estimate-basis'),example,budgetSubmitted,priceEstimate:caExperience.priceSnapshot()},drafts:Object.fromEntries([...drafts].map(([key,value])=>[key,storedDraft(value)])),lastComparison:comparison&&comparisonInput?{input:comparisonInput,calculatedAt:comparisonCalculatedAt}:null};
+}
+function restoreDeviceNumbers(saved){
+  drafts.clear();for(const [key,value] of Object.entries(saved.drafts))drafts.set(key,{...value,ca:null});
+  category=saved.category;caExperience.restore(null);apply(saved.current.fields);setChoice('comparison-mode',saved.current.mode);setChoice('estimate-basis',saved.current.basis);example=saved.current.example;budgetSubmitted=saved.current.budgetSubmitted;
+  configureCategory();if(saved.current.priceEstimate)caExperience.restoreSavedTotal(saved.current.priceEstimate);updateAmount();
+  comparisonInput=saved.lastComparison?.input??null;comparisonCalculatedAt=saved.lastComparison?.calculatedAt??null;
+  comparison=comparisonInput?buildBuyerComparison(comparisonInput,new Date(comparisonCalculatedAt)):null;
+  if(comparisonInput?.snapshot)feed={snapshot:comparisonInput.snapshot,status:currentRateStatus(comparisonInput.snapshot).state};
+  dirty=saved.dirty;activateStep(saved.step,false);if(step===2&&validateProfile(false))renderRateCards();
+  if(comparison){
+    $('#results').hidden=false;renderResults();
+    $('#saved-comparison-notice').textContent='Restored comparison · calculated '+new Date(comparisonCalculatedAt).toLocaleString()+'. Original rates and source dates are kept; current APR references are checked separately.';$('#saved-comparison-notice').hidden=false;
+    $('#stale-banner').hidden=!dirty;
+    ['download-csv','print-comparison','math-option','rate-increase','extra-payment','check-budget'].forEach(id=>$('#'+id).disabled=dirty);
+    updateToolsAvailability();if(saved.activeTool&&!dirty)openTool(saved.activeTool);
+  }
+}
+function clearDeviceNumbers(){
+  drafts.clear();category='new';comparison=null;comparisonInput=null;comparisonCalculatedAt=null;dirty=false;example=true;budgetSubmitted=false;
+  apply(defaults);caExperience.restore(null);caExperience.clearNotes();configureCategory();activateStep(1,false);clearErrors();
+  $('#results').hidden=true;$('#saved-comparison-notice').hidden=true;$('#budget-results').innerHTML='';$('#app-status').textContent='Loan and budget numbers cleared from this browser.';
+}
 setupContact();
-$('#year').textContent=new Date().getFullYear();configureCategory();activateStep(1,false);loadRates();loadCreditRates();setInterval(()=>{loadRates();loadCreditRates();},3600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadRates();loadCreditRates();}});
+$('#year').textContent=new Date().getFullYear();configureCategory();activateStep(1,false);deviceSaving=setupDeviceSaving({capture:captureDeviceNumbers,restore:restoreDeviceNumbers,reset:clearDeviceNumbers});loadRates();loadCreditRates();setInterval(()=>{loadRates();loadCreditRates();},3600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadRates();loadCreditRates();}});

@@ -25,9 +25,9 @@ export function validateBuyerProfile(profile,now=new Date()){
   return principal;
 }
 
-export function creditEstimate(profile){
-  const ref=referenceRate(profile.credit,profile.category);
-  return {...ref,sourceType:'credit-average',source:RATE_DATA.source,url:RATE_DATA.url,period:RATE_DATA.period,verified:RATE_DATA.verified,scoreModel:RATE_DATA.scoreModel,rateMeasure:RATE_DATA.rateMeasure,rateType:'Industry average loan rate'};
+export function creditEstimate(profile,data=RATE_DATA){
+  const ref=referenceRate(profile.credit,profile.category,data);
+  return {...ref,sourceType:'credit-average',source:data.source,url:data.url,period:data.period,verified:data.verified,scoreModel:data.scoreModel,rateMeasure:data.rateMeasure,rateType:'Industry average loan rate'};
 }
 
 export function publishedBenchmark(profile,months,snapshot,now=new Date()){
@@ -48,8 +48,8 @@ export function publishedBenchmark(profile,months,snapshot,now=new Date()){
   return {...ref,available:true,classified,lateModel,classification,source:CURRENT_SOURCE.name};
 }
 
-export function planningReference(profile,months,basis,snapshot,now=new Date()){
-  if(basis==='credit')return creditEstimate(profile);
+export function planningReference(profile,months,basis,snapshot,now=new Date(),creditData=RATE_DATA){
+  if(basis==='credit')return creditEstimate(profile,creditData);
   if(basis!=='daily')throw new RangeError('Choose a planning-rate source.');
   const ref=publishedBenchmark(profile,months,snapshot,now);
   if(!ref.available)throw new RangeError(ref.reason);
@@ -61,7 +61,7 @@ export function buildBuyerComparison(input,now=new Date()){
   const basePrincipal=validateBuyerProfile(profile,now);numberIn(horizon,'future payoff month',1,120,true);
   if(!['terms','estimate-offer','offers'].includes(mode))throw new RangeError('Choose a comparison type.');
   const estimate=months=>{
-    const ref=planningReference(profile,term(months),estimateBasis,snapshot,now);
+    const ref=planningReference(profile,term(months),estimateBasis,snapshot,now,input.creditData);
     return {months,annualRate:ref.rate,fees:0,financeFees:false,feesKnown:false,buyRate:null,disclosedAPR:null,basis:estimateBasis,rateType:ref.rateType,reference:ref};
   };
   const quote=index=>{
