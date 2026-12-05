@@ -3,6 +3,7 @@ import {CA_SCOPE_HTML,CA_PRICE_CHOICE_HTML,CA_COSTS_HTML,CA_RATE_HTML,CA_MEMBERS
 import {PLANNING_TOOLS_HTML,BUDGET_PANEL_HTML,EXTRA_PANEL_HTML} from '../public/planning-view.mjs';
 import {getContactDetails} from '../public/contact.mjs';
 import {renderRateEvidence} from '../public/rate-evidence.mjs';
+import {PAGES} from '../public/page-routes.mjs';
 let html = await readFile(new URL('buyer.html', import.meta.url), 'utf8');
 if(!html.includes('<!-- RATE_EVIDENCE -->'))throw new Error('Missing rate-evidence panel.');
 html=html.replace('<!-- RATE_EVIDENCE -->',renderRateEvidence());
@@ -23,5 +24,10 @@ if(contact){
   html=html.replace('Email support is not available yet. Your loan and budget details are never sent through these links.','Opens your email app. Your comparison and budget are not attached automatically.');
 }
 if (!html.includes('id="buyer-form"') || !html.includes('/buyer.js')) throw new Error('Car comparison source is incomplete.');
-await writeFile(new URL('../public/index.html', import.meta.url), html);
-console.log('Built the FirstStep Finance car-loan website.');
+for(const [page,definition] of Object.entries(PAGES)){
+  let output=html.replace(/<title>[^<]*<\/title>/,()=>'<title>'+definition.title+'</title>');
+  output=output.replace('<body>',()=>'<body data-current-page="'+page+'">');
+  output=output.replace(/<section\b[^>]*\bdata-page="(home|compare|tools)"[^>]*>/g,(tag,owner)=>owner===page?tag:tag.replace(/>$/,' hidden>'));
+  await writeFile(new URL('../public/'+definition.file,import.meta.url),output);
+}
+console.log('Built home, Compare loans, and Payment tools pages.');
