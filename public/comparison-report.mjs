@@ -27,7 +27,7 @@ export function createComparisonReport(comparison,{createdAt=new Date()}={}){
     const r=s.reference||{};
     const description=s.basis==='quote'
       ?`Your written offer · ${channel(s.channel)} · quote dated ${s.quoteDate||'not supplied'}. Figures entered by you; not independently verified.`
-      :s.basis==='credit'
+      :s.basis==='tier'?`Santa Cruz Community Credit Union published credit-tier APR · direct purchase schedule · FICO ${r.scoreRange} · ${s.months} months · borrowing-to-value ${r.ltv.toFixed(1)}% (limit ${r.maxLtv}%). Source checked ${r.checkedAt}. Conditional standard schedule; payments use APR as an approximation and fees are unknown.`:s.basis==='credit'
         ?`Industry report · Experian · ${r.period||'quarterly reference'} · ${r.scoreModel||'see report'}. Reported average loan rate; fee-inclusive APR not supplied. Not a personalized California rate.${p.category==='refinance'?' Used-car purchase data is a refinance planning proxy.':''}`
         :`Navy Federal advertised minimum · direct application · ${r.termMin}–${r.termMax} months. Effective ${r.asOf||'not supplied'}. Last successfully checked ${r.checkedAt||'not supplied'}. ${r.status==='stale'?'Saved data; a current-day check has not succeeded. ':''}Membership eligibility, excellent credit, and vehicle rules apply.`;
     return `<li><strong>${escape(s.name)}:</strong> ${escape(description)}${r.url?`<br>Source: ${escape(r.url)}`:''}</li>`;

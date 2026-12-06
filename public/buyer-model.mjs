@@ -1,6 +1,7 @@
 import { calculateLoan, evaluateScenario, evaluateRefinance } from './calculator.mjs';
 import { RATE_DATA, referenceRate } from './auto-model.mjs';
 import { CURRENT_SOURCE, currentReference, currentRateStatus } from './current-reference.mjs';
+import {tierReference} from './lender-tier.mjs';
 
 export const LOAN_TERMS=Object.freeze([36,48,60,72]);
 const numberIn=(n,label,min,max,integer=false)=>{if(!Number.isFinite(n)||n<min||n>max||(integer&&!Number.isInteger(n)))throw new RangeError(`Enter a valid ${label}.`);return n;};
@@ -48,8 +49,13 @@ export function publishedBenchmark(profile,months,snapshot,now=new Date()){
   return {...ref,available:true,classified,lateModel,classification,source:CURRENT_SOURCE.name};
 }
 
-export function planningReference(profile,months,basis,snapshot,now=new Date(),creditData=RATE_DATA){
+export function planningReference(profile,months,basis,snapshot,now=new Date(),creditData=RATE_DATA,tierSnapshot){
   if(basis==='credit')return creditEstimate(profile,creditData);
+  if(basis==='tier'){
+    const ref=tierReference(profile,months,tierSnapshot,now);
+    if(!ref.available)throw new RangeError(ref.reason);
+    return ref;
+  }
   if(basis!=='daily')throw new RangeError('Choose a planning-rate source.');
   const ref=publishedBenchmark(profile,months,snapshot,now);
   if(!ref.available)throw new RangeError(ref.reason);
@@ -61,7 +67,7 @@ export function buildBuyerComparison(input,now=new Date()){
   const basePrincipal=validateBuyerProfile(profile,now);numberIn(horizon,'future payoff month',1,120,true);
   if(!['terms','estimate-offer','offers'].includes(mode))throw new RangeError('Choose a comparison type.');
   const estimate=months=>{
-    const ref=planningReference(profile,term(months),estimateBasis,snapshot,now,input.creditData);
+    const ref=planningReference(profile,term(months),estimateBasis,snapshot,now,input.creditData,input.tierSnapshot);
     return {months,annualRate:ref.rate,fees:0,financeFees:false,feesKnown:false,buyRate:null,disclosedAPR:null,basis:estimateBasis,rateType:ref.rateType,reference:ref};
   };
   const quote=index=>{

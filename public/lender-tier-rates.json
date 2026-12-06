@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "provider": "scccu",
+  "name": "Santa Cruz Community Credit Union",
+  "url": "https://scccu.org/services/rates/",
+  "rulesVersion": 1,
+  "checkedAt": "2026-12-06T19:23:16.989Z",
+  "rows": [
+    {
+      "minScore": 740,
+      "maxLtv": 135,
+      "aprs": [
+        4.74,
+        5.24,
+        5.74,
+        6.24
+      ]
+    },
+    {
+      "minScore": 700,
+      "maxLtv": 125,
+      "aprs": [
+        5.74,
+        5.99,
+        6.74,
+        7.24
+      ]
+    },
+    {
+      "minScore": 655,
+      "maxLtv": 120,
+      "aprs": [
+        6.74,
+        7.24,
+        7.74,
+        8.24
+      ]
+    },
+    {
+      "minScore": 625,
+      "maxLtv": 115,
+      "aprs": [
+        7.99,
+        8.24,
+        8.99,
+        9.74
+      ]
+    },
+    {
+      "minScore": 570,
+      "maxLtv": 100,
+      "aprs": [
+        10.99,
+        11.49,
+        12.99,
+        null
+      ]
+    },
+    {
+      "minScore": 300,
+      "maxLtv": 90,
+      "aprs": [
+        13.49,
+        13.99,
+        15.49,
+        null
+      ]
+    }
+  ]
+}

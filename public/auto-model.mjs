@@ -28,9 +28,9 @@ export function acceptCreditSnapshot(input,now=new Date()){
 
 export function referenceRate(credit, category, data=RATE_DATA) {
   if (!['new', 'used', 'refinance'].includes(category)) throw new RangeError('Choose a loan category.');
-  if (credit !== 'unknown' && !Object.hasOwn(data.tiers, credit)) throw new RangeError('Choose a credit-score range.');
+  if (!['unknown','no-history'].includes(credit) && !Object.hasOwn(data.tiers, credit)) throw new RangeError('Choose a credit-score range.');
   const kind = category === 'new' ? 'new' : 'used';
-  return { rate: (data.tiers[credit] || data.average)[kind], proxy: true, refinanceProxy: category === 'refinance', scoreRange: data.tiers[credit]?.label || 'all credit scores', kind };
+  return { rate: (data.tiers[credit] || data.average)[kind], proxy: true, noHistory:credit==='no-history', refinanceProxy: category === 'refinance', scoreRange: data.tiers[credit]?.label || 'all credit scores', kind };
 }
 
 const numberIn = (value, name, min, max, integer = false) => {

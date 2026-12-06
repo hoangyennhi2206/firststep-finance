@@ -1,3 +1,4 @@
+import {validateTierSnapshot} from './lender-tier.mjs';
 import {BASELINE_RATE_DATA} from './auto-model.mjs';
 import {validateCreditSnapshot} from './credit-reference.mjs';
 import {validateCurrentSnapshot} from './current-reference.mjs';
@@ -6,8 +7,8 @@ import {buildCaliforniaComparison} from './california-model.mjs';
 export const DEVICE_STATE_KEY='firststep-finance.device-numbers.v1';
 export const DEVICE_PREFERENCE_KEY='firststep-finance.device-saving.v1';
 const categories=['new','used','refinance'],modes=['terms','estimate-offer','offers'];
-export const SAVED_FIELD_IDS=Object.freeze(('ca-state ca-channel ca-cost-mode credit mileage model-year vehicle-make vehicle-model vehicle-name ca-sale-price ca-discount ca-rebate ca-seller ca-tax-mode ca-manual-tax-rate ca-doc-fee ca-bpa ca-charges-confirmed ca-dmv-mode ca-dmv-override ca-vehicle-type ca-renewal ca-zero-emission ca-county ca-smog-area ca-plate ca-smog-certificate ca-county-total ca-replacement-title ca-other-dmv ca-new-tires ca-estimate-ack price down balance current-rate remaining loan-term trade vehicle-value credit-income credit-debt ca-navy-member term-1 horizon rate-increase takehome debt living running-mode running car-insurance car-fuel car-maintenance car-registration car-parking car-other budget-include-extra gross extra-payment '+[0,1].flatMap(i=>['quote-channel','quote-date','quote-label','quote-term','rate','fees','finance','quote-apr','buy'].map(k=>k+'-'+i)).join(' ')+' '+Array.from({length:6},(_,i)=>['ca-item-label','ca-item-amount','ca-item-tax'].map(k=>k+'-'+i).join(' ')).join(' ')).split(/\s+/));
-const profileKeys='category state channel navyMembership credit vehicleName year mileage price down trade term balance currentRate remaining vehicleValue'.split(' ');
+export const SAVED_FIELD_IDS=Object.freeze(('ca-state ca-channel ca-cost-mode credit tier-score-model tier-score tier-vehicle-value tier-membership tier-autopay mileage model-year vehicle-make vehicle-model vehicle-name ca-sale-price ca-discount ca-rebate ca-seller ca-tax-mode ca-manual-tax-rate ca-doc-fee ca-bpa ca-charges-confirmed ca-dmv-mode ca-dmv-override ca-vehicle-type ca-renewal ca-zero-emission ca-county ca-smog-area ca-plate ca-smog-certificate ca-county-total ca-replacement-title ca-other-dmv ca-new-tires ca-estimate-ack price down balance current-rate remaining loan-term trade vehicle-value credit-income credit-debt ca-navy-member term-1 horizon rate-increase takehome debt living running-mode running car-insurance car-fuel car-maintenance car-registration car-parking car-other budget-include-extra gross extra-payment '+[0,1].flatMap(i=>['quote-channel','quote-date','quote-label','quote-term','rate','fees','finance','quote-apr','buy'].map(k=>k+'-'+i)).join(' ')+' '+Array.from({length:6},(_,i)=>['ca-item-label','ca-item-amount','ca-item-tax'].map(k=>k+'-'+i).join(' ')).join(' ')).split(/\s+/));
+const profileKeys='category state channel navyMembership credit tierScoreModel tierScore tierVehicleValue tierMembership tierAutopay vehicleName year mileage price down trade term balance currentRate remaining vehicleValue'.split(' ');
 const quoteKeys='label months rate fees financeFees buyRate disclosedAPR channel quoteDate'.split(' ');
 function scalar(value){if(typeof value==='boolean'||value===null)return value;if(typeof value==='number'&&Number.isFinite(value))return value;if(typeof value==='string'&&value.length<=200)return value;throw Error('Unsupported saved value.');}
 function pick(input,keys){const result={};for(const key of keys)if(Object.hasOwn(input||{},key))result[key]=scalar(input[key]);return result;}
@@ -30,17 +31,18 @@ export function savedLenderSnapshot(input){
 }
 export function cleanSavedComparison(record,now=new Date()){
  if(!record)return null;const calculatedAt=timestamp(record.calculatedAt,now),at=new Date(calculatedAt),raw=record.input;
- if(!modes.includes(raw?.mode)||!['credit','daily'].includes(raw.estimateBasis))throw Error('Invalid saved comparison.');
+ if(!modes.includes(raw?.mode)||!['credit','daily','tier'].includes(raw.estimateBasis))throw Error('Invalid saved comparison.');
  const input={profile:pick(raw.profile,profileKeys),mode:raw.mode,estimateBasis:raw.estimateBasis,secondTerm:scalar(raw.secondTerm),horizon:scalar(raw.horizon),quotes:Array.isArray(raw.quotes)?raw.quotes.slice(0,2).map(q=>pick(q,quoteKeys)):[]};
  if(raw.mode!=='offers'){
   if(raw.estimateBasis==='daily')input.snapshot=savedLenderSnapshot(raw.snapshot);
+  else if(raw.estimateBasis==='tier')input.tierSnapshot=validateTierSnapshot(raw.tierSnapshot,at);
   else input.creditData=savedCreditData(raw.creditData,at);
  }
  buildCaliforniaComparison(input,at); // Recompute financial results; never trust stored payment totals or HTML.
  return {calculatedAt,input};
 }
 function draft(raw,now){
- if(!raw||!modes.includes(raw.mode)||!['credit','daily'].includes(raw.basis))throw Error('Invalid saved draft.');
+ if(!raw||!modes.includes(raw.mode)||!['credit','daily','tier'].includes(raw.basis))throw Error('Invalid saved draft.');
  return {fields:cleanSavedFields(raw.fields),mode:raw.mode,basis:raw.basis,example:raw.example===true,budgetSubmitted:raw.budgetSubmitted===true,priceEstimate:savedPrice(raw.priceEstimate,now)};
 }
 export function cleanDeviceState(raw,now=new Date()){
