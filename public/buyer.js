@@ -28,7 +28,7 @@ const percent=n=>n.toFixed(2)+'%';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=id=>Number($('#'+id).value||0),opt=id=>$('#'+id).value===''?null:n(id);
 const checked=(name)=>$(`input[name="${name}"]:checked`).value;
-const setChoice=(name,value)=>{if(name==='estimate-basis'&&value==='credit')value='bank';document.querySelectorAll(`input[name="${name}"]`).forEach(e=>e.checked=e.value===value);};
+const setChoice=(name,value)=>{document.querySelectorAll(`input[name="${name}"]`).forEach(e=>e.checked=e.value===value);};
 const scenarioRateLabel=s=>s.basis==='bank'?s.reference.rateType:rateKindLabel(s.basis);
 const date=iso=>new Date(iso+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'});
 const stamp=iso=>new Date(iso).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})+' ET';
@@ -122,6 +122,7 @@ function renderRateSelection(){
   $('#tier-match').textContent=tier.available?`FICO ${tier.scoreRange} · ${p.term} months · ${tier.ltv.toFixed(1)}% borrowing-to-value (limit ${tier.maxLtv}%). Base APR ${percent(tier.baseApr)}.${tier.adjustments.map(a=>' '+a.label+': '+(a.points>=0?'+':'')+a.points.toFixed(2)+' percentage points.').join('')} Standard schedule; actual approval and fees can differ.`:tier.reason;
   $('#tier-check-status').textContent=tierFeed?.snapshot?`Official source checked ${stamp(tierFeed.snapshot.checkedAt)}.${tierFeed.lastError?' '+tierFeed.lastError:''}`:'Official table is unavailable. Another planning source or a written offer can still be used.';
   $('.lender-card').classList.toggle('is-selected',daily);
+  $('.estimate-card').classList.toggle('is-selected',basis==='credit');
   if(['daily','tier'].includes(basis))$('#credit-union-options').open=true;
   $('.bank-card').classList.toggle('is-selected',basis==='bank');
   const bank=bankReference(p,p.term,bankFeed?.snapshot);
@@ -131,7 +132,7 @@ function renderRateSelection(){
   const rules=bankRuleChecks(p,$('#bank-rules-lender').value);
   $('#bank-rule-results').innerHTML=rules.rows.map(r=>'<div class="bank-rule-row"><strong>'+esc(r.label)+'</strong><span>'+esc(r.text)+'</span><small>'+({within:'Within this one rule',outside:'Outside standard guidance',review:'Review with lender',context:'Bank, not a credit union'})[r.state]+'</small></div>').join('');
   $('#bank-rules-link').innerHTML='<a href="'+rules.quoteUrl+'" target="_blank" rel="noopener noreferrer">'+esc(rules.lender)+' · official rules</a>';
-  if(p.channel==='dealer'||p.category==='refinance'&&basis==='bank'){setChoice('comparison-mode','offers');updateMode();}
+  if(p.channel==='dealer'&&basis!=='credit'||p.category==='refinance'&&basis==='bank'){setChoice('comparison-mode','offers');updateMode();}
   caExperience?.configure();
   if(basis==='bank'){$('#selected-rate-note').textContent=p.channel==='dealer'?'Enter your dealer’s written pricing. A direct-bank advertisement is not a dealer buy rate.':p.category==='refinance'?'Enter written refinance offers. Purchase APRs are not substituted for refinance pricing.':bank.available?'Bank minimum example: no membership or Rewards discount. Check the term illustration and get your own quote.':bank.reason;return;}
   if(basis==='tier'){$('#selected-rate-note').innerHTML='<strong>'+(tier.available?'Your comparison uses a matched lender credit-tier APR':'Complete the lender matching details')+'</strong>'+esc(tier.available?tier.reason:tier.reason);return;}
@@ -149,7 +150,8 @@ function renderRateCards(){
   if(live.available){$('#lender-rate').textContent=percent(live.rate);$('#lender-source').innerHTML=`<a href="${live.url}" target="_blank" rel="noopener noreferrer">${CURRENT_SOURCE.name} ↗</a> · ${live.termMin}–${live.termMax} months.<br>Effective ${date(live.asOf)} · Checked ${stamp(live.checkedAt)}.<br>Excellent credit and membership eligibility required.${live.status==='stale'?'<br><strong>Saved data. A current-day check has not succeeded.</strong>':''}`;$('#lender-classification').textContent=live.classification;}
   else{$('#lender-rate').textContent=loading?'Checking rates…':'No matching benchmark';$('#lender-source').textContent=live.reason;$('#lender-classification').innerHTML=`<a href="${CURRENT_SOURCE.url}" target="_blank" rel="noopener noreferrer">Check the lender’s published rules ↗</a>`;}
   const tierSelected=checked('estimate-basis')==='tier';
-  const items=[['Credit history',tierSelected?'A self-reported FICO is matched only to this credit union’s published table.':'The bank minimum assumes excellent credit. A full numeric FICO price table is not published here; your entered score does not create a guessed bank rate.'],['Vehicle & mileage',p.year&&p.mileage!=null?'Review the bank’s published vehicle rules using your model year and mileage.':'Add model year and mileage to check the published vehicle guidance.'],['Term & amount','The bank publishes a 60-month example. Other loan lengths hold its APR fixed for illustration; actual term pricing can differ.'],['Income & vehicle value','These help you budget and prepare for a lender quote. They do not create an unverified APR discount.']];
+  const creditSelected=checked('estimate-basis')==='credit',bankSelected=checked('estimate-basis')==='bank';
+  const items=[['Credit history',creditSelected?'Experian '+RATE_DATA.period+' average for '+ref.scoreRange+'. VantageScore groups are not converted to a lender FICO score.':tierSelected?'A self-reported FICO is matched only to this credit union’s published table.':'Advertised minima assume excellent credit. Your score does not create an invented lender rate.'],['Vehicle & mileage',creditSelected?'New- and used-car report averages are separate. Refinancing uses a labeled used-purchase proxy; no verified refinance series is inferred.':'Review the lender’s published model-year and mileage rules.'],['Term & amount',creditSelected?'The selected historical average is held fixed across terms. A lender’s actual term pricing may differ.':bankSelected?'The bank publishes a 60-month example; other lengths hold its APR fixed for illustration.':'The lender’s published term bands and borrowing limits apply.'],['Income & vehicle value','These help you budget and prepare for a lender quote. They do not create an unverified APR discount.']];
   caExperience.configure();
   renderRateSelection();
   $('#rate-factors').innerHTML=items.map(([title,text])=>`<div class="factor-item"><strong>${title}</strong><span>${esc(text)}</span></div>`).join('');
@@ -323,7 +325,7 @@ $('#choose-comparison').addEventListener('click',()=>{goStep(3);if(step===3&&che
 $('#buyer-form').addEventListener('submit',event=>{event.preventDefault();if(step===1)goStep(2);else if(step===2){goStep(3);if(step===3&&checked('comparison-mode')==='terms')compare(false);}else compare();});
 $('#buyer-form').addEventListener('input',event=>{const target=event.target;if(target.closest('#ca-quote-check')||target.id==='bank-rules-lender')return;target.setCustomValidity?.('');target.removeAttribute('aria-invalid');if(target.hasAttribute('data-context')){syncInput(target.id);invalidateBudget();renderContext();return;}if(target.id==='vehicle-value'){renderContext();return;}$('#form-error').hidden=true;updateAmount();invalidate();});
 $('#loan-term').addEventListener('change',()=>{if(n('term-1')===n('loan-term'))$('#term-1').value=n('loan-term')===36?'60':'36';updateAmount();});
-$$('input[name=estimate-basis]').forEach(e=>e.addEventListener('change',()=>{if(e.value==='tier'&&e.checked&&n('term-1')===36)$('#term-1').value=n('loan-term')===48?'60':'48';invalidate();renderRateSelection();}));
+$$('input[name=estimate-basis]').forEach(e=>e.addEventListener('change',()=>{if(e.checked&&checked('comparison-mode')==='offers'){setChoice('comparison-mode','terms');updateMode();}if(e.value==='tier'&&e.checked&&n('term-1')===36)$('#term-1').value=n('loan-term')===48?'60':'48';invalidate();renderRateSelection();}));
   ['tier-score-model','tier-score','tier-vehicle-value','tier-membership','tier-autopay'].forEach(id=>$('#'+id).addEventListener('input',renderRateSelection));
   $('#use-written-offer').addEventListener('click',()=>{setChoice('comparison-mode','estimate-offer');updateMode();invalidate();goStep(3);$('#rate-1').focus();});
 $$('input[name=comparison-mode]').forEach(e=>e.addEventListener('change',()=>{updateMode();comparison=null;dirty=false;$('#results').hidden=true;closeTool();updateToolsAvailability();$('#form-error').hidden=true;}));
@@ -393,7 +395,7 @@ function restoreDeviceNumbers(saved){
   if(comparisonInput?.bankSnapshot)bankFeed={snapshot:comparisonInput.bankSnapshot};
   if(comparisonInput?.tierSnapshot)tierFeed={snapshot:comparisonInput.tierSnapshot};
   if(comparisonInput?.snapshot)feed={snapshot:comparisonInput.snapshot,status:currentRateStatus(comparisonInput.snapshot).state};
-  dirty=saved.dirty||(comparisonInput?.estimateBasis==='credit'&&comparisonInput.mode!=='offers');activateStep(saved.step,false);if(step===2&&validateProfile(false))renderRateCards();
+  dirty=saved.dirty;activateStep(saved.step,false);if(step===2&&validateProfile(false))renderRateCards();
   if(comparison){
     $('#results').hidden=false;renderResults();
     $('#saved-comparison-notice').textContent='Restored comparison · calculated '+new Date(comparisonCalculatedAt).toLocaleString()+'. Original rates and source dates are kept; current APR references are checked separately.';$('#saved-comparison-notice').hidden=false;
