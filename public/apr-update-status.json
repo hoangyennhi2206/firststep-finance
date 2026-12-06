@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "attemptedAt": "2026-12-06T17:05:17.582Z",
+  "attemptedAt": "2026-12-06T18:25:31.814Z",
   "feeds": {
     "navy": {
       "outcome": "failed",
@@ -10,7 +10,7 @@
     },
     "golden": {
       "outcome": "updated",
-      "verifiedAt": "2026-12-06T17:05:17.582Z"
+      "verifiedAt": "2026-12-06T18:25:31.814Z"
     }
   }
 }
