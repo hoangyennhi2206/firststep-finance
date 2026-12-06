@@ -1,6 +1,7 @@
-FirstStep Finance California v6.1
-Release checked December 2, 2026.
-120 automated tests passed. Desktop and 390/320-pixel layouts checked.
-Official address lookup and lender feeds checked through the public preview.
-No actual lender/dealer quote evidence is bundled. No verified accuracy level claimed.
+FirstStep Finance California v6.9
+Release checked December 6, 2026.
+209 automated checks passed. Purchase matching, saved estimates, dealer-offer comparison, no-history and financing-limit handling, and 390/320-pixel layouts checked.
+Added official SCCCU FICO/term tables, published vehicle adjustments, financing limits, an optional repayment discount, and daily server-side source checks.
+The out-the-door estimator and purchase-cost source files are unchanged.
+Membership must be confirmed; this conditional purchase reference is not a dealer buy rate or refinance quote. Loan fees remain unknown until quoted. No verified accuracy level claimed.
 See README.md for setup and limitations.

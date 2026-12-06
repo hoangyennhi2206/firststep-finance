@@ -1,6 +1,16 @@
 # FirstStep Finance — California car loans
 
-Version 6.8.0 is an educational planning website for California residents and California-registered vehicles: new cars, used cars, and refinancing. It is not a lender, broker, approval service, or verified personalized pricing engine. The service-area question is a self-reported scope check; it does not verify residence or confer regulatory authorization.
+## Lender-specific purchase planning in version 6.9
+
+The optional “Refine with a lender’s published rules” card adds an official Santa Cruz Community Credit Union purchase-rate reference: https://scccu.org/services/rates/. It uses the visitor’s self-reported FICO, 48/60/72-month term, vehicle model year and mileage, separate MSRP/retail-KBB valuation, and confirmed membership eligibility. Only the lender’s published used-vehicle age/mileage adjustments and an explicitly selected automatic-repayment discount change the table APR. Borrowing-to-value limits and the 72-month minimum borrowing amount must fit. Unknown scores, VantageScore-only entries, no-credit programs, unsupported terms, ineligible membership, refinance, and dealer-channel pricing do not get fabricated lender-tier APRs. The reference is a direct-lender alternative a customer can compare with a dealer offer, not an inferred dealer buy rate or a credit approval. It is not an offer to every California resident.
+
+GET /api/lender-tier-rates checks the official HTML table through the running server, at most once per Pacific calendar day after success, with hourly retry after failure. Concurrent visitors share one refresh. The parser checks all six FICO boundaries, APR cells, financing limits and the exact mapped age/mileage, minimum-amount, valuation, and repayment-discount rules. Changed rules, unreadable rows or unusual rate jumps retain the prior verified snapshot and report review needed. Source check dates are distinct from effective dates; no auto-specific effective date is invented. Data older than seven days cannot drive the refined reference. Run `npm run update-tier-rates` for an explicit official-source refresh. This new server-side check is separate from the existing GitHub workflow for Navy Federal, Golden 1 and Experian.
+
+The new factors and original validated source table can be saved only in the existing browser-controlled local copy. They are not sent with the public-source check. Restoring a comparison preserves its original rates and amounts; new data prompts recalculation. Reports identify the matched lender, FICO tier, term, and source date. Unknown lender fees remain unknown; payments using a published APR are approximate. There is no claim of measured personalized accuracy. The out-the-door estimator, tax lookup, DMV formulas, dealer-fee inputs, and purchase total are unchanged.
+
+Government guidance comes from CFPB, Federal Reserve and NCUA links in the source panel. The specific new prices come from the lender’s official publication; those government sites do not set or endorse this lender’s rate or reveal a dealer’s private buy rate.
+
+Version 6.9.0 is an educational planning website for California residents and California-registered vehicles: new cars, used cars, and refinancing. It is not a lender, broker, approval service, or verified personalized pricing engine. The service-area question is a self-reported scope check; it does not verify residence or confer regulatory authorization.
 
 ## Device-only saved numbers in version 6.8
 
