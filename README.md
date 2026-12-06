@@ -1,5 +1,13 @@
 # FirstStep Finance — California car loans
 
+## Historical averages restored and all source checks in version 6.11
+
+Historical credit-score average is a visible comparison choice again, beside the bank example and optional credit-union tables. It links to Experian’s original PDF with the report quarter, score model, validation date, and latest release-check date separately labeled. It is a reported national average loan rate, not a fee-inclusive APR, California underwriting schedule, personal quote or government-set price. The selected average is held constant across loan lengths. Used-purchase data remains an explicit refinance proxy. Unknown/no-credit histories do not get a fabricated personal score or rate. Previously saved historical comparisons restore their original numbers and source dates without being switched to the bank option.
+
+The existing cloud job checks Bank of America, Navy Federal purchase/refinance, Golden 1, the SCCCU FICO/term table, and Experian releases at 8:17 and 9:47 a.m. Pacific. Historical data changes only after a new quarterly report passes the importer’s validation. Real source/effective dates remain distinct from check dates. Failed checks keep the previous verified data/date and show the need for review. The job now commits only seven named public data/status JSON files; repository token permissions and schedule are unchanged. The SCCCU service accepts a validated, current-Pacific-day repository fallback when its direct source fails. The Navy Federal parser accepts the current Loan Type heading as well as Loan Term, while still requiring the exact term bands, new/used row labels, valid APRs and source effective date. No visitor input is submitted to rate sources.
+
+
+
 ## Bank examples without credit-union membership in version 6.10
 
 The primary rate choice now uses Bank of America’s official California purchase advertisement, with no Rewards discount. Its public product endpoint is requested with state=CA and validated against its product ID, response status, new/used APR fields, and the 60-month/excellent-credit/discount disclosures on the official rate page. No numeric FICO cutoff is fabricated. The original page and current live feed can differ; prices come from the validated live feed. The feed supplies no product effective date, so asOf remains null. The last successful check date is separate. Published vehicle guidance is reviewed December 6, 2026 and linked directly to the bank FAQ.
@@ -22,7 +30,7 @@ The new factors and original validated source table can be saved only in the exi
 
 Government guidance comes from CFPB, Federal Reserve and NCUA links in the source panel. The specific new prices come from the lender’s official publication; those government sites do not set or endorse this lender’s rate or reveal a dealer’s private buy rate.
 
-Version 6.10.0 is an educational planning website for California residents and California-registered vehicles: new cars, used cars, and refinancing. It is not a lender, broker, approval service, or verified personalized pricing engine. The service-area question is a self-reported scope check; it does not verify residence or confer regulatory authorization.
+Version 6.11.0 is an educational planning website for California residents and California-registered vehicles: new cars, used cars, and refinancing. It is not a lender, broker, approval service, or verified personalized pricing engine. The service-area question is a self-reported scope check; it does not verify residence or confer regulatory authorization.
 
 ## Device-only saved numbers in version 6.8
 

@@ -1,6 +1,6 @@
-FirstStep Finance California v6.10
-Bank APR examples without credit-union membership; Bank of America California feed and Capital One public-rule checklist.
-Historical averages moved out of the rate picker into optional Learning center context.
-Bank 60-month advertisements and other-term illustrations are distinguished in calculations and reports.
-Existing calculators, device-only saving, California costs, credit-union alternatives, and daily APR/report checks remain available.
-219 automated checks passed.
+FirstStep Finance California v6.11
+Historical credit-score average restored beside the bank example, with original Experian PDF, report quarter, score model and release-check date.
+Bank of America, Navy Federal, Golden 1, SCCCU and new Experian releases are checked by the existing twice-daily cloud schedule.
+Quarterly averages change only when a new report is validated. Successful checks never invent new figures or restamp original report/effective dates.
+Navy Federal current Loan Type table heading supported with strict term/APR checks.
+221 automated checks passed; historical comparisons, refinancing and budget restoration checked in the browser.
