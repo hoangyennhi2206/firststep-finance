@@ -1,6 +1,6 @@
 {
   "name": "firststep-finance",
-  "version": "6.9.0",
+  "version": "6.10.0",
   "private": true,
   "description": "California car-loan planning, purchase costs, and written-offer comparisons for first-time buyers",
   "engines": {
@@ -11,6 +11,7 @@
     "build": "node scripts/build.mjs",
     "update-rates": "node scripts/update-rates.mjs",
     "update-tier-rates": "node scripts/update-tier-rates.mjs",
+    "update-bank-rates": "node scripts/update-bank-rates.mjs",
     "update-ca-lender": "node scripts/update-ca-lender.mjs",
     "update-experian": "node scripts/update-experian-rates.mjs",
     "update-daily-rates": "node scripts/update-daily-rates.mjs",

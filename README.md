@@ -1,5 +1,17 @@
 # FirstStep Finance — California car loans
 
+## Bank examples without credit-union membership in version 6.10
+
+The primary rate choice now uses Bank of America’s official California purchase advertisement, with no Rewards discount. Its public product endpoint is requested with state=CA and validated against its product ID, response status, new/used APR fields, and the 60-month/excellent-credit/discount disclosures on the official rate page. No numeric FICO cutoff is fabricated. The original page and current live feed can differ; prices come from the validated live feed. The feed supplies no product effective date, so asOf remains null. The last successful check date is separate. Published vehicle guidance is reviewed December 6, 2026 and linked directly to the bank FAQ.
+
+The bank publishes a 60-month example. Other supported loan lengths keep the same APR strictly as labeled term illustrations, not invented bank term prices. Purchases below the published minimum and vehicles outside known age/mileage limits do not receive that reference. Refinancing requires written offers or a separately verified refinance source; the purchase advertisement is not repurposed. These are educational partial checks, not personalized pricing or credit approval. A parallel Capital One Auto Navigator checklist links its own published vehicle/amount/dealer rules and explains that personal pricing requires prequalification. A bank login may be required even though credit-union membership is not. Calculator inputs are not submitted to either bank.
+
+Historical credit averages are removed from the comparison rate picker and kept in collapsed optional Learning center context. The Experian importer and its original data periods remain active. Previously saved comparisons retain original source data and math; an old historical selection prompts recalculation under a current available option. SCCCU and Navy Federal stay under an optional, explicitly membership-required credit-union group. The bank is the default for new purchase estimates; dealer and bank-refinance paths direct customers to written offers.
+
+GET /api/bank-auto-rates checks bank prices once per successful Pacific day, retries after an hour on failure, preserves actual timestamps, and rejects snapshots older than seven days. The existing twice-daily GitHub job adds only bank-auto-rates.json to its explicit public-data commit list; token permissions and schedule are unchanged. Its server fallback accepts only current-day validated repository data. Browser checks run on load, hourly and on focus. Saved bank comparisons recompute from validated original inputs and original bank snapshots; fresh changed prices request recalculation rather than silently repricing the saved loan.
+
+
+
 ## Lender-specific purchase planning in version 6.9
 
 The optional “Refine with a lender’s published rules” card adds an official Santa Cruz Community Credit Union purchase-rate reference: https://scccu.org/services/rates/. It uses the visitor’s self-reported FICO, 48/60/72-month term, vehicle model year and mileage, separate MSRP/retail-KBB valuation, and confirmed membership eligibility. Only the lender’s published used-vehicle age/mileage adjustments and an explicitly selected automatic-repayment discount change the table APR. Borrowing-to-value limits and the 72-month minimum borrowing amount must fit. Unknown scores, VantageScore-only entries, no-credit programs, unsupported terms, ineligible membership, refinance, and dealer-channel pricing do not get fabricated lender-tier APRs. The reference is a direct-lender alternative a customer can compare with a dealer offer, not an inferred dealer buy rate or a credit approval. It is not an offer to every California resident.
@@ -10,7 +22,7 @@ The new factors and original validated source table can be saved only in the exi
 
 Government guidance comes from CFPB, Federal Reserve and NCUA links in the source panel. The specific new prices come from the lender’s official publication; those government sites do not set or endorse this lender’s rate or reveal a dealer’s private buy rate.
 
-Version 6.9.0 is an educational planning website for California residents and California-registered vehicles: new cars, used cars, and refinancing. It is not a lender, broker, approval service, or verified personalized pricing engine. The service-area question is a self-reported scope check; it does not verify residence or confer regulatory authorization.
+Version 6.10.0 is an educational planning website for California residents and California-registered vehicles: new cars, used cars, and refinancing. It is not a lender, broker, approval service, or verified personalized pricing engine. The service-area question is a self-reported scope check; it does not verify residence or confer regulatory authorization.
 
 ## Device-only saved numbers in version 6.8
 
