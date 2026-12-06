@@ -16,6 +16,12 @@ async function temp(t){const dir=path.resolve(await mkdtemp(path.join(tmpdir(),'
 test('lender parser reads APRs rather than duplicated mobile term labels',()=>{
  const p=parseLenderPage(table(),fixed);assert.equal(p.asOf,'2026-11-19');assert.deepEqual(p.new.map(r=>r.apr),[4.19,5.19,5.49,6.89]);assert.equal(p.used[1].apr,6.19);
 });
+test('the current Loan Type heading preserves exact term matching and APR extraction',()=>{
+ const current=table().replace('Loan Term','Loan Type');
+ assert.deepEqual(parseLenderPage(current,fixed).new,parseLenderPage(table(),fixed).new);
+ assert.throws(()=>parseLenderPage(current.replace('37-60 Months</th>','37-59 Months</th>'),fixed));
+ assert.throws(()=>parseLenderPage(current.replace('Loan Type','Unrelated product'),fixed));
+});
 test('published vehicle definitions are captured separately from term APRs',()=>{
  const definitions='<p>New Vehicles: 2025 and newer model years with under 7,500 miles, or between 7,500 and 30,000 miles. Used Vehicles: 2024 and older model years. Vehicles 20 years or older use other rates.</p>';
  const parsed=parseLenderPage(table()+definitions,fixed);

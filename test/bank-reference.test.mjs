@@ -52,8 +52,8 @@ test('daily bank requests share one refresh and a failed refresh keeps the real 
  const failed=createBankService({cacheFile:file,clock:()=>new Date(+now+86400000),fetchSnapshot:async()=>{throw Error('offline');}});const f=await failed.get();assert.equal(f.status,'stale');assert.equal(f.snapshot.checkedAt,now.toISOString());assert.ok(f.lastError);assert.equal(JSON.parse(await readFile(file,'utf8')).checkedAt,now.toISOString());
  }finally{await rm(dir,{recursive:true,force:true});}
 });
-test('historical averages are available as learning context but absent from the rate picker',async()=>{
- const source=await readFile(new URL('../public/compare.html',import.meta.url),'utf8');assert.doesNotMatch(source,/name="estimate-basis" value="credit"/);assert.match(source,/Historical credit-score context/);assert.match(source,/name="estimate-basis" value="bank" checked/);assert.match(source,/bank-rules-lender/);
+test('historical averages and bank examples are both sourced comparison choices',async()=>{
+ const source=await readFile(new URL('../public/compare.html',import.meta.url),'utf8');assert.match(source,/name="estimate-basis" value="credit"/);assert.match(source,/EXPERIAN · QUARTERLY REPORT · CHECKED DAILY/);assert.equal((source.match(/id="estimated-rate"/g)||[]).length,1);assert.match(source,/name="estimate-basis" value="bank" checked/);assert.match(source,/bank-rules-lender/);
 });
 test('refinance written offers work without a purchase bank snapshot or membership',()=>{
  const p={...profile(),category:'refinance',balance:18000,currentRate:9.5,remaining:48,mileage:30000};

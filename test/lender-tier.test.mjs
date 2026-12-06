@@ -80,3 +80,12 @@ test('daily refreshes share one request and preserve the last successful source 
   const result=await failed.get();assert.equal(result.status,'stale');assert.equal(result.snapshot.checkedAt,now.toISOString());assert.ok(result.lastError);assert.equal(JSON.parse(await readFile(cacheFile,'utf8')).checkedAt,now.toISOString());
  }finally{await rm(dir,{recursive:true,force:true});}
 });
+test('the tier service accepts a verified current-day fallback and rejects a previous-day copy',async()=>{
+ const dir=await mkdtemp(path.join(tmpdir(),'firststep-tier-fallback-'));try{
+  const cacheFile=path.join(dir,'rates.json');let calls=0;
+  const service=createTierService({cacheFile,clock:()=>now,fetchSnapshot:async()=>{throw Error('official source offline');},fetchFallback:async()=>{calls++;return table();}});
+  const result=await service.get();assert.equal(calls,1);assert.equal(result.status,'fresh');assert.equal(result.snapshot.checkedAt,now.toISOString());
+  const later=new Date(+now+86400000),stale=createTierService({cacheFile,clock:()=>later,fetchSnapshot:async()=>{throw Error('offline');},fetchFallback:async()=>table()});
+  const failed=await stale.get();assert.equal(failed.status,'stale');assert.equal(failed.snapshot.checkedAt,now.toISOString());assert.ok(failed.lastError);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
