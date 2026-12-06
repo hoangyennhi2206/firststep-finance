@@ -57,7 +57,7 @@ export function estimateCaliforniaPurchase(p,now=new Date()){
 export function validateCaPricing({state,channel,basis,navyMembership}){
   requireCalifornia(state);
   if(!['direct','dealer'].includes(channel))throw new RangeError('Choose direct lending or dealer-arranged financing.');
-  if(basis==='daily'&&channel!=='direct')throw new RangeError('The daily term-specific reference is direct-lender pricing. Enter a dealer offer, or choose the separately labeled historical context.');
+  if(basis==='daily'&&channel!=='direct')throw new RangeError('The daily term-specific reference is direct-lender pricing. Enter a dealer offer, or select the direct-bank route for a bank example.');
   if(basis==='daily'&&navyMembership!=='yes')throw new RangeError('Confirm Navy Federal membership eligibility before using its advertised direct-lender minimum.');
 }
 export function buildCaliforniaComparison(input,now=new Date()){

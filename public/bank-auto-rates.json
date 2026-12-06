@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "provider": "bank-of-america",
+  "name": "Bank of America",
+  "state": "CA",
+  "referenceMonths": 60,
+  "membershipRequired": false,
+  "rewardsDiscountIncluded": false,
+  "source": "https://www.bankofamerica.com/auto-loans/auto-loan-rates/",
+  "checkedAt": "2026-12-06T20:20:13.601Z",
+  "asOf": null,
+  "products": {
+    "new": {
+      "apr": 5.74
+    },
+    "used": {
+      "apr": 5.94
+    }
+  }
+}
