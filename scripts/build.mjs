@@ -4,13 +4,19 @@ import {PLANNING_TOOLS_HTML,BUDGET_PANEL_HTML,EXTRA_PANEL_HTML} from '../public/
 import {getContactDetails} from '../public/contact.mjs';
 import {renderRateEvidence} from '../public/rate-evidence.mjs';
 import {BANK_RATE_HTML} from '../public/bank-view.mjs';
+import {CREDIT_RATE_HTML} from '../public/credit-view.mjs';
 import {LENDER_TIER_HTML} from '../public/lender-tier-view.mjs';
 import {PAGES} from '../public/page-routes.mjs';
 let html = await readFile(new URL('buyer.html', import.meta.url), 'utf8');
 if(!html.includes('<!-- RATE_EVIDENCE -->'))throw new Error('Missing rate-evidence panel.');
 html=html.replace('<!-- RATE_EVIDENCE -->',renderRateEvidence());
 html=html.replace('<!-- LENDER_TIER -->',LENDER_TIER_HTML);
-html=html.replace('<!-- BANK_RATE -->',BANK_RATE_HTML);
+const bankCard=BANK_RATE_HTML.match(/^<article[\s\S]*?<\/article>/)?.[0];
+if(!bankCard)throw new Error('Missing bank rate card.');
+html=html.replace('<!-- BANK_RATE -->',bankCard);
+html=html.replace('<!-- BANK_HELPERS -->',BANK_RATE_HTML.slice(bankCard.length));
+if(!html.includes('<!-- CREDIT_RATE -->'))throw new Error('Missing historical credit-score rate card.');
+html=html.replace('<!-- CREDIT_RATE -->',CREDIT_RATE_HTML);
 for(const [marker,content] of Object.entries({CA_SCOPE:CA_SCOPE_HTML,CA_PRICE_CHOICE:CA_PRICE_CHOICE_HTML,CA_COSTS:CA_COSTS_HTML,CA_RATE:CA_RATE_HTML,CA_MEMBERSHIP:CA_MEMBERSHIP_HTML,CA_QUOTE:CA_QUOTE_HTML})){
   if(!html.includes('<!-- '+marker+' -->'))throw new Error('Missing California template panel '+marker);
   html=html.replace('<!-- '+marker+' -->',content);
