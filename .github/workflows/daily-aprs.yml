@@ -44,6 +44,10 @@ jobs:
         id: bank
         continue-on-error: true
         run: node scripts/update-bank-rates.mjs
+      - name: Verify the published credit-union FICO and term table
+        id: tier
+        continue-on-error: true
+        run: node scripts/update-tier-rates.mjs
       - name: Prepare official-report chart reader
         id: reader
         continue-on-error: true
@@ -70,7 +74,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add public/current-auto-rates.json public/ca-lender-reference.json public/bank-auto-rates.json public/apr-update-status.json public/experian-credit-rates.json public/experian-update-status.json
+          git add public/current-auto-rates.json public/ca-lender-reference.json public/bank-auto-rates.json public/lender-tier-rates.json public/apr-update-status.json public/experian-credit-rates.json public/experian-update-status.json
           if ! git diff --cached --quiet; then
             git commit -m 'chore: refresh verified lender and credit-score references'
             git push origin HEAD:main
@@ -79,7 +83,7 @@ jobs:
         if: ${{ !cancelled() && steps.refresh.outcome != 'skipped' }}
         run: node scripts/check-live-aprs.mjs
       - name: Report a failed official source
-        if: ${{ !cancelled() && (steps.refresh.outcome == 'failure' || steps.bank.outcome == 'failure' || steps.experian.outcome == 'failure' || steps.reader.outcome == 'failure') }}
+        if: ${{ !cancelled() && (steps.refresh.outcome == 'failure' || steps.bank.outcome == 'failure' || steps.tier.outcome == 'failure' || steps.experian.outcome == 'failure' || steps.reader.outcome == 'failure') }}
         run: |
           cat public/apr-update-status.json
           cat public/experian-update-status.json
