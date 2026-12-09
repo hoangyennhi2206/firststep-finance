@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "attemptedAt": "2026-12-08T18:33:00.209Z",
+  "attemptedAt": "2026-12-09T17:48:12.539Z",
   "feeds": {
     "navy": {
       "outcome": "updated",
-      "verifiedAt": "2026-12-08T18:33:00.209Z"
+      "verifiedAt": "2026-12-09T17:48:12.539Z"
     },
     "golden": {
       "outcome": "updated",
-      "verifiedAt": "2026-12-08T18:33:00.209Z"
+      "verifiedAt": "2026-12-09T17:48:12.539Z"
     }
   }
 }
