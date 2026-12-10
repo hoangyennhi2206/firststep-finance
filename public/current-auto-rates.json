@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "provider": "navy-federal",
-  "checkedAt": "2026-12-09T18:42:54.453Z",
+  "checkedAt": "2026-12-10T17:52:41.012Z",
   "vehicleRules": {
     "purchase": {
       "newMinYear": 2025,
@@ -11,16 +11,16 @@
       "classicAgeYears": 20
     },
     "refinance": {
-      "newMinYear": 2025,
+      "newMinYear": 2026,
       "newMileageExclusive": 7500,
       "lateModelMileageMax": 30000,
-      "usedMaxYear": 2024,
+      "usedMaxYear": 2025,
       "classicAgeYears": 20
     }
   },
   "products": {
     "new": {
-      "asOf": "2026-12-09",
+      "asOf": "2026-12-10",
       "rates": [
         {
           "minMonths": 12,
@@ -45,7 +45,7 @@
       ]
     },
     "used": {
-      "asOf": "2026-12-09",
+      "asOf": "2026-12-10",
       "rates": [
         {
           "minMonths": 12,
@@ -70,7 +70,7 @@
       ]
     },
     "refinanceNew": {
-      "asOf": "2026-12-09",
+      "asOf": "2026-12-10",
       "rates": [
         {
           "minMonths": 12,
@@ -95,7 +95,7 @@
       ]
     },
     "refinanceUsed": {
-      "asOf": "2026-12-09",
+      "asOf": "2026-12-10",
       "rates": [
         {
           "minMonths": 12,
