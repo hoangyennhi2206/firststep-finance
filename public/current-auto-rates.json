@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "provider": "navy-federal",
-  "checkedAt": "2026-12-28T17:06:12.271Z",
+  "checkedAt": "2026-12-28T18:23:38.519Z",
   "vehicleRules": {
     "purchase": {
       "newMinYear": 2025,
