@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "provider": "navy-federal",
-  "checkedAt": "2026-12-31T17:01:48.458Z",
+  "checkedAt": "2026-12-31T18:21:46.742Z",
   "vehicleRules": {
     "purchase": {
-      "newMinYear": 2025,
+      "newMinYear": 2026,
       "newMileageExclusive": 7500,
       "lateModelMileageMax": 30000,
-      "usedMaxYear": 2024,
+      "usedMaxYear": 2025,
       "classicAgeYears": 20
     },
     "refinance": {
